@@ -1,0 +1,11 @@
+node_modules/
+dist/
+public/reader/
+.superpowers/
+.playwright/
+test-results/
+playwright-report/
+.DS_Store
+*.local
+.env*
+*.zip
