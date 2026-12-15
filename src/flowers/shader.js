@@ -63,7 +63,7 @@ void main() {
   gl_Position.z = 0.999 * w - q.z * 0.0001;
   gl_PointSize = uPs * (0.35 + 0.65 * unfurl) * uCamW / w;
   float fade = smoothstep(0.0, 0.35, b);
-  vec3 botanical = mix(aCol, uTint * (0.5 + length(aCol) * 0.46), uToned * step(aCol.g, aCol.r + aCol.b * 0.65));
+  vec3 botanical = mix(aCol, (uTint * (0.20 + length(aCol) * 0.72) + vec3(max(0.,length(aCol)-1.)*.47)), uToned * step(aCol.g, aCol.r + aCol.b * 0.65));
   vC = vec4(botanical * (0.45 + 0.55 * fade), uAlpha * fade * (1.0 - 0.45 * tip));
 }
 `;

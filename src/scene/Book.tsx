@@ -1,7 +1,7 @@
 import {useEffect,useMemo,useRef} from 'react'
 import {Canvas,useFrame,useThree} from '@react-three/fiber'
 import * as T from 'three'
-import {Binding,Stack,Shadow} from './Binding'
+import {Binding,Stack,Shadow,Sockets} from './Binding'
 import {Leaf,TurningLeaf} from './Leaf'
 import {type SceneProps,WIDTH as W,HEIGHT as H} from './common'
 import {Ribbon} from './Ribbon'
@@ -58,6 +58,7 @@ function Scene(props:SceneProps){
  const time=useRef(0)
  const lastMove=useRef(move)
  const prev=useRef(false)
+ const rise=useRef(props.intro?0:1),pulled=useRef(0)
  // While the next textures load, keep the current spread under the camera.
  const turning=move&&ready
  const stationary=move&&!ready?move.from:index
@@ -68,15 +69,17 @@ function Scene(props:SceneProps){
  const flower=floral<0?album.cover.flower:album.pages[floral]?.flower??album.cover.flower
  const flowerR=single||floral<0?flower:album.pages[floral+1]?.flower??flower
  useFrame(({size,viewport,clock,pointer},dt)=>{
-   if(lastMove.current!==move){time.current=0;lastMove.current=move;finished.current=false}
-   if(turning)time.current+=Math.min(.1,dt)
+   if(lastMove.current!==move){pulled.current=release.current;time.current=0;lastMove.current=move;finished.current=false}
+   if(turning)time.current+=Math.min(.2,dt)
+   if(!props.intro)rise.current=Math.min(1,rise.current+dt*1.15)
+   const reveal=1-Math.pow(1-rise.current,3)
    const seconds=reduce?10:time.current
    const unwrap=closed&&forward?.78:0
    const flip=turning?smooth(seconds,unwrap,unwrap+(closed?1.06:.81)):0
    turn.current=forward?flip:1-flip
    const opening=closed?(move?turn.current:0):1
    const spread=single?0:opening
-   const desired=move&&forward&&closed?smooth(seconds,0,.77):props.pull.current
+   const desired=move&&forward&&closed?T.MathUtils.lerp(pulled.current,1,smooth(seconds,0,.77)):props.pull.current
    release.current=reduce?desired:T.MathUtils.damp(release.current,desired,move?24:13,dt)
    if(!move)release.current=props.pull.current>.01?Math.max(release.current,props.pull.current):release.current
    if(turning&&flip===1&&!finished.current){finished.current=true;onFinish()}
@@ -85,24 +88,24 @@ function Scene(props:SceneProps){
    const vertical=Math.min(h*.82,Math.max(h*.57,h-(w<655?183:197)))
    const fitted=Math.min(vertical/H,(w*(single?.855:.85))/(W*(1+spread)))
    const px=fitted*(.89+.086*opening)
-   const scale=px*viewport.height/h*view.zoom
+   const scale=px*viewport.height/h*view.zoom*(.82+.18*reveal)*(single?(.913+.087*opening):1)
    const t=reduce?0:clock.elapsedTime
    const hover=reduce?0:Math.sin(t*1.13)
-   const parallax=reduce?0:Math.min(1,1.5-view.zoom)
+   const parallax=reduce?0:Math.max(0,Math.min(1,1.5-view.zoom))
    const camera=root.current
-   const targetX=view.panX*viewport.width/w
-   const targetY=-view.panY*viewport.height/h+hover*.028+.12*(1-opening)
+   const targetX=view.panX*viewport.width/w-(single?.038:0)*(1-opening)
+   const targetY=-view.panY*viewport.height/h+hover*.028+.16*(1-opening)-.42*(1-reveal)
    const damp=(a:number,b:number)=>reduce||!prev.current?b:T.MathUtils.damp(a,b,15,dt)
    camera.scale.setScalar(damp(camera.scale.x,scale))
    camera.position.set(damp(camera.position.x,targetX),damp(camera.position.y,targetY),0)
    camera.rotation.set(damp(camera.rotation.x,-.2+.077*opening+view.tiltX+pointer.y*parallax*.04),damp(camera.rotation.y,-.085*(1-opening)+view.tiltY+pointer.x*parallax*.05),damp(camera.rotation.z,.095-.085*opening+.006*hover))
    spine.current.position.x=-W/2*(1-spread)
    left.current.visible=spread>.001
-   left.current.scale.x=Math.max(.001,smooth(spread,.21,.83))
+   left.current.scale.x=Math.max(.001,smooth(spread,.45,.96))
    shadow.current.scale.x=1+spread
    shadow.current.position.y=-.05-hover*.041
    body.current.position.z=hover*.038
-   camera.visible=first.current||ready
+   camera.visible=!props.intro&&(first.current||ready)
    prev.current=true
  },-1)
  return <>
@@ -115,13 +118,15 @@ function Scene(props:SceneProps){
     <group ref={spine}>
      <Stack side={1} color={album.cover.color}/>
      <group ref={left}>
+      <Sockets side={-1}/>
       <Stack side={-1} color={album.cover.color}/>
       {pageL&&<Leaf side={-1} page={pageL} map={maps.get(pageL)} onHit={onHit}/>}
      </group>
      <Leaf side={1} page={pageR} map={maps.get(pageR)} cover={pageR===album.cover} onHit={onHit}/>
      {turning&&<TurningLeaf progress={turn} cover={closed} front={{page:front,map:maps.get(front)}} back={{page:back,map:back?maps.get(back):undefined}}/>}
-     <Binding single={single||closed&&!move}/>
-     {showRibbon&&<Ribbon release={release} color={album.ribbon}/>}
+     <Binding/>
+     <Sockets side={1}/>
+     {showRibbon&&<Ribbon onHit={onHit} release={release} color={album.ribbon}/>}
     </group>
    </group>
   </group>
@@ -129,7 +134,7 @@ function Scene(props:SceneProps){
 }
 
 export default function Book(props:SceneProps){
- return <Canvas camera={{position:[0,0,14],fov:27,near:.1,far:80}} dpr={[1,2]} shadows="percentage" gl={{alpha:true,antialias:true,toneMapping:T.NoToneMapping}} frameloop="always">
+ return <Canvas camera={{position:[0,0,14],fov:27,near:.1,far:80}} dpr={[1,2]} shadows="percentage" gl={{alpha:true,antialias:true,toneMapping:T.NoToneMapping}} frameloop={props.paused||props.reduce&&!props.move?'demand':'always'}>
   <Scene {...props}/>
  </Canvas>
 }

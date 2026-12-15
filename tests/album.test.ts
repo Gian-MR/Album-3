@@ -34,3 +34,48 @@ describe('album document',()=>{
    expect(hitTest([a,b],10,50)).toBe(a)
  })
 })
+
+import {publication} from '../src/editor/export'
+it('snapshots only used media and preserves user text and the draft',()=>{
+ const a=createAlbum()
+ const p=createPage('grid')
+ const f=frame(10,10,200,200)
+ f.asset={kind:'video',src:'local:a.mp4',preview:'local:b.webp'}
+ f.notes='local:a.mp4'
+ p.items.push(f)
+ a.pages=[p,duplicatePage(p)]
+ const {snapshot,paths}=publication(a)
+ expect(snapshot.pages[0].items).toHaveLength(1)
+ expect(paths.size).toEqual(2)
+ expect(usedSources(snapshot)).toEqual(['media/1.mp4','media/2.webp'])
+ expect(memories(snapshot)[0].notes).toBe(f.notes)
+ expect(f.asset.src).toEqual('local:a.mp4')
+ expect(p.items).toHaveLength(5)
+})
+
+import {insertMedia} from '../src/editor/insert'
+import {generate} from '../src/flowers/generator'
+import {flowers} from '../src/album/model'
+it('places batch overflow on new pages, preserving order and unrelated pages',()=>{
+ const a=createAlbum(), tail=createPage('story')
+ a.pages=[createPage('grid'),tail]
+ const files=Array.from({length:9},(_,n)=>({title:String(n),asset:{src:String(n),preview:String(n),kind:'image' as const}}))
+ const batch=insertMedia(a,0,files)
+ expect(memories(batch.album).map(m=>m.title)).toEqual(files.map(f=>f.title))
+ expect(batch.album.pages[3]).toBe(tail)
+ expect(memories(a)).toHaveLength(0)
+ const b=insertMedia(batch.album,0,files)
+ expect(b.selectedPage).toBe(1)
+ expect(b.album.pages[1].items[0].id).toBe(b.selected)
+})
+it('builds finite point and paired filament buffers for every flower arrangement',()=>{
+ for(const key of Object.keys(flowers)){
+   if(key==='none')continue
+   const buffers=generate(key)
+   expect(buffers[0].length).toBeGreaterThan(1100)
+   for(const [i,buf] of buffers.entries()){
+     expect(buf.length%(i===0?11:22)).toBe(0)
+     expect(buf.every(Number.isFinite)).toBe(true)
+   }
+ }
+},15000)

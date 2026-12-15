@@ -68,7 +68,7 @@ void main(){
  gl_FragColor=vec4(max(color,vec3(.002)),1.);
  #include <colorspace_fragment>
 }`
-export function Ribbon({color,release}:{color:string;release:RefObject<number>}){
+export function Ribbon({color,release,onHit}:{color:string;release:RefObject<number>;onHit:(id:string)=>void}){
  const group=useRef<T.Group>(null!)
  const meshes=useMemo(()=>bands.map(band=>{
     const geo=bandGeometry(band)
@@ -108,8 +108,16 @@ export function Ribbon({color,release}:{color:string;release:RefObject<number>})
        x+=loosen*(1-t)*.19
        z+=loosen*.31*(1-t)+drop*Math.sin(4*t)*.3
       }else x+=loosen*.19
-      x+=drop*(3.7+.33*t)
-      y-=drop*drop*(4.6+t)
+      // The far end trails the knot, bending as it slips clear of the cover.
+      const fall=band.type==='band'?Math.pow(drop,1+t*.74):drop
+      if(band.type==='band'){
+       const slip=T.MathUtils.smoothstep(loosen,.35,1)
+       x+=Math.sin(t*Math.PI)*slip*.32
+       y-=t*slip*.38
+       z+=Math.sin(t*Math.PI*2)*slip*.09
+      }
+      x+=fall*(3.7+.33*t)
+      y-=fall*fall*(4.6+t)
       z-=drop*.27
       pos.setXYZ(idx,x,y,z)
      }
@@ -119,7 +127,7 @@ export function Ribbon({color,release}:{color:string;release:RefObject<number>})
     mesh.geometry.computeBoundingSphere()
    }
  })
- return <group ref={group} position={[WIDTH*.887,0,.018]}>
+ return <group onPointerDown={e=>{e.stopPropagation();onHit('cover')}} ref={group} position={[WIDTH*.887,0,.018]}>
   {meshes.map(({mesh},i)=><primitive key={i} object={mesh}/>)}
  </group>
 }

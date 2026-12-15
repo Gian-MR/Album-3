@@ -31,7 +31,7 @@ export function Stack({side,color}:{side:number;color:string}){
 }
 
 // Paired, bent brass wires enter small recessed sockets on both sides of the binding.
-export function Binding({single}:{single:boolean}){
+export function Binding(){
  const ring=useMemo(()=>{
    const points=[]
    for(let i=0;i<=42;i++){
@@ -41,16 +41,18 @@ export function Binding({single}:{single:boolean}){
    return new T.TubeGeometry(new T.CatmullRomCurve3(points,true),52,.016,9,true)
  },[])
  const wire=useMemo(()=>new T.MeshStandardMaterial({color:'#ac8562',metalness:.86,roughness:.245}),[])
- const socket=useMemo(()=>new RoundedBoxGeometry(.098,.123,.005,2,.002),[])
  return <group>
  {Array.from({length:15},(_,i)=><group key={i} position={[0,(i-7)*.287,0]}>
-    {[-1,1].map(s=><group key={s}>
-     <mesh geometry={ring} material={wire} castShadow position={[0,s*.024,0]}/>
-     <mesh visible={s>0||!single} geometry={socket} position={[s*.172,0,.014]}>
-      <meshBasicMaterial color="#2a1811"/>
-     </mesh>
-    </group>)}
+    {[-1,1].map(s=><mesh key={s} geometry={ring} material={wire} castShadow position={[0,s*.024,0]}/>)}
  </group>)}
+ </group>
+}
+export function Sockets({side}:{side:number}){
+ const socket=useMemo(()=>new RoundedBoxGeometry(.092,.122,.014,3,.007),[])
+ return <group>
+ {Array.from({length:15},(_,i)=><mesh key={i} geometry={socket} position={[side*.172,(i-7)*.287,.014]}>
+   <meshStandardMaterial color="#251814" metalness={.18} roughness={.7}/>
+ </mesh>)}
  </group>
 }
 

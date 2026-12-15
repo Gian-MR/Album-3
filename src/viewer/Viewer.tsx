@@ -67,9 +67,9 @@ export function Viewer({album,start=-1,onEdit,preview=false}:Props){
  },[])
  useEffect(()=>{
   if(!ready||!intro)return
-  const timer=window.setTimeout(()=>setIntro(false),1750)
+  const timer=window.setTimeout(()=>setIntro(false),Math.max(1900,album.message.length*55))
   return ()=>clearTimeout(timer)
- },[ready,intro])
+ },[ready,intro,album.message])
  useEffect(()=>{
    if(!highlight||move)return
    const timer=window.setTimeout(()=>setHighlight(''),3200)
@@ -99,7 +99,7 @@ export function Viewer({album,start=-1,onEdit,preview=false}:Props){
   function key(e:KeyboardEvent){
    if(overlay||move||e.metaKey||e.ctrlKey||e.altKey)return
    showUI()
-   if(intro){setIntro(false);return}
+   if(intro){if(e.key==='Escape'||e.key==='Enter'||e.key===' '){e.preventDefault();setIntro(false)}return}
    switch(e.key){
     case 'ArrowRight':step(1);break
     case 'ArrowLeft':step(-1);break
@@ -113,14 +113,14 @@ export function Viewer({album,start=-1,onEdit,preview=false}:Props){
   window.addEventListener('keydown',key)
   return ()=>window.removeEventListener('keydown',key)
  })
- const props:SceneProps={album,index,single,reduce,move,onFinish:finish,view,pull,highlight,onHit,onReady}
+ const props:SceneProps={album,index,intro,paused:Boolean(overlay),single,reduce,move,onFinish:finish,view,pull,highlight,onHit,onReady}
  const title=closed?album.cover.title:visible.map(p=>p.title).filter(Boolean).join(' · ')
  const idleClass=quiet&&!closed&&!overlay&&!move
  return <main className={'viewer '+(closed?'is-closed ':'')+(idleClass?'quiet ':'')+(move?'moving ':'')+(intro?'intro ':'')+(ready?'ready':'')} onPointerMove={showUI} onPointerDownCapture={showUI} onFocus={showUI}>
   <div ref={stage} className={'stage '+tool+(view.zoom>1?' magnified':'')} {...handlers} aria-label="Album" data-renderer={gpu?'3d':'flat'} data-page={index+1}>
    {gpu?<BookBoundary fallback={<FlatBook {...props}/>}><Suspense fallback={null}><Book {...props}/></Suspense></BookBoundary>:<FlatBook {...props}/>}
   </div>
-  <header className="viewer-top controls">
+  <header className="viewer-top controls" inert={intro||!!move}>
    <button className="brand" title="Return to cover" aria-label="Return to cover" disabled={!!move} onClick={()=>go(-1)}><BookHeart strokeWidth={1.5}/>Keepsake</button>
    <div className="viewer-tools">
     <button className="porcelain" disabled={!!move} onClick={()=>{setIntro(false);setGallery(true)}} aria-label="Memories"><Grid2X2/><span>Memories</span></button>
@@ -128,7 +128,7 @@ export function Viewer({album,start=-1,onEdit,preview=false}:Props){
    </div>
   </header>
   <div className="sr" aria-live="polite">{closed?'Album cover':('Page '+(index+1))} {title}</div>
-  {closed?<div className="unwrap controls">
+  {closed?<div className="unwrap controls" inert={intro||!!move}>
     <button className="primary" aria-label="Open album" disabled={!!move||!ready} onClick={()=>go(0)}><BookOpen/>Open album<ArrowRight/></button>
     <span>or pull the ribbon</span>
    </div>:<footer className="reader-bottom controls">

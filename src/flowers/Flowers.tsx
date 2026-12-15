@@ -61,10 +61,10 @@ function Spray({data,flower,side,reduce,open}:Props & {data:Buffers}){
   const t=elapsed.current,still=reduce||flower.motion==='still'
   const ratio=size.width/size.height
   const portrait=ratio<1
-  const scale=(portrait?.22*ratio:.224)* (open?.81:1)
+  const scale=(portrait?.207*ratio:(side===1?.193:.224))* (open?.81:1)
   const b=still?1:Math.min(1,t/1.65)
   const fade=flower.motion==='fade'?1-T.MathUtils.smoothstep(t,2.2,4):1
-  const spin=side===1?Math.PI-.55:-.54
+  const spin=side===1?Math.PI-.89:-.54
   angles.set(still?.18:.15+pointer.y*.23,still?0:pointer.x*.33+.12*Math.sin(t*.49),spin,'ZXY')
   rotation.makeRotationFromEuler(angles)
   uniforms.forEach((u,i)=>{

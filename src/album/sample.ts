@@ -1,6 +1,8 @@
 import {createAlbum,createPage,frame,decoration as flower,lettering as type, type Photo,type Page} from './model'
 
+import {registerSample} from './sources'
 const photos=import.meta.glob('../assets/sample*.webp',{eager:true,import:'default'}) as Record<string,string>
+for(const [path,url] of Object.entries(photos))registerSample(path,url)
 const captions=[
  ['You & me','We forgot to set the timer and somehow this was the best one.','Him,Her'],
  ['The long way home','That little strip of beach we had all to ourselves.',''],
@@ -13,7 +15,7 @@ const captions=[
  ['Hand in hand','All the way to the water.','Him,Her'],
 ]
 function print(i:number,...args:Parameters<typeof frame>):Photo{
- const src=photos['../assets/sample'+i+'.webp']
+ const src='../assets/sample'+i+'.webp'
  const [title,notes,people]=captions[i]
  return {...frame(...args),asset:{src,preview:src,kind:'image',sample:true},title,notes,people:people?people.split(','):[]}
 }
@@ -26,6 +28,7 @@ export function sampleAlbum(){
  const album=createAlbum()
  const c=album.cover
  c.flower.species='lily'
+ c.flower.tint='#d37b89'
  c.items=[
    type('Our Story',98,94,647,222,155,'Parisienne',-2,'embossed','#703329'),
    {...print(0,168,341,449,506,-5,'taped'),caption:false},
