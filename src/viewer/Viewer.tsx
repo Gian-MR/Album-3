@@ -274,18 +274,20 @@ export function Viewer({ album, start = -1, onEdit, preview = false }: Props) {
           Keepsake
         </button>
         <div className="viewer-tools">
-          <button
-            className="porcelain"
-            disabled={!!move}
-            onClick={() => {
-              setIntro(false)
-              setGallery(true)
-            }}
-            aria-label="Memories"
-          >
-            <Grid2X2 />
-            <span>Memories</span>
-          </button>
+          {(!closed || onEdit) && (
+            <button
+              className="porcelain"
+              disabled={!!move}
+              onClick={() => {
+                setIntro(false)
+                setGallery(true)
+              }}
+              aria-label="Memories"
+            >
+              <Grid2X2 />
+              <span>Memories</span>
+            </button>
+          )}
           {onEdit && (
             <button
               className="porcelain"
