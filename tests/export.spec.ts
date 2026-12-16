@@ -128,6 +128,8 @@ test('local photo and video survive reload and work in a separate published read
   await page.getByText('Download website').click()
   const download = await next
   const files = unzipSync(await readFile(await download.path()))
+  expect(JSON.parse(strFromU8(files['vercel.json']))).toEqual({ framework: null, outputDirectory: '.' })
+  await expect(page.getByText(/MB of deployment files/)).toBeVisible()
   const json = strFromU8(files['album.json'])
   const album = JSON.parse(json) as Album
   expect(json).not.toContain('local:')

@@ -33,8 +33,11 @@ A wide screen shows a spread. A phone in portrait shows one page. Reduced motion
 ## Share a read-only website
 
 1. In the editor, select **Export site → Prepare website → Download website**.
-2. Unzip the archive and publish the **contents** to a static host. Keep `index.html`, `album.json`, `assets/` and `media/` together. The host needs to serve JavaScript modules, JSON, fonts and the media formats used. The site also works under a subdirectory.
-3. Share the host’s URL. To update it, replace the entire previous site at that address, including removing obsolete files. The local editor never uploads anything.
+2. Unzip the archive and upload its contents to a separate private GitHub repository. Put `index.html`, `vercel.json`, `album.json`, `assets/` and `media/` (when present) at the repository root.
+3. Import the published album repository from Vercel’s **New Project** screen. Set **Root Directory** to `./` and **Application Preset** to **Other**. Leave the Build Command blank and use `.` as the Output Directory if prompted. Choose **Deploy** and share the production URL.
+4. To update the album, export again and replace the hosted repository’s files, including removing obsolete media. Vercel builds from the connected branch.
+
+The editor shows the total size of the extracted files. The [100 MB Vercel Hobby limit](https://vercel.com/docs/limits#static-file-uploads) applies to CLI source uploads. For the GitHub workflow, [GitHub’s browser uploader](https://docs.github.com/en/repositories/working-with-files/managing-files/adding-a-file-to-a-repository) limits each file to 25 MiB. Use GitHub Desktop for larger files up to GitHub’s regular Git limit of 100 MiB per file.
 
 To check an unzipped copy before publishing, run `python3 -m http.server 8080 --bind 127.0.0.1` in the folder containing `index.html`, then open [localhost:8080](http://localhost:8080). Opening the HTML directly from disk will not load the site’s modules and data.
 

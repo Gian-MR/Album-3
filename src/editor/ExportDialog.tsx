@@ -2,10 +2,11 @@ import { useEffect, useRef, useState } from 'react'
 import { Download, PackageOpen, X } from 'lucide-react'
 import { Modal } from '../viewer/Gallery'
 import { type Album } from '../album/model'
-import { exportBytes, exportSite } from './export'
+import { exportBytes, exportSite, vercelHobbyLimit } from './export'
 
 export function ExportDialog({ album, close }: { album: Album; close: () => void }) {
   const [link, setLink] = useState('')
+  const [deployBytes, setDeployBytes] = useState<number>()
   const [size, setSize] = useState<number>()
   const [error, setError] = useState('')
   const [amount, setAmount] = useState<number>()
@@ -30,8 +31,11 @@ export function ExportDialog({ album, close }: { album: Album; close: () => void
     setError('')
     setAmount(0)
     try {
-      const file = await exportSite(album, setAmount, job.signal)
-      if (!job.signal.aborted) setLink(URL.createObjectURL(file))
+      const { archive, deployBytes } = await exportSite(album, setAmount, job.signal)
+      if (!job.signal.aborted) {
+        setDeployBytes(deployBytes)
+        setLink(URL.createObjectURL(archive))
+      }
     } catch (e) {
       if (!job.signal.aborted) setError(e instanceof Error ? e.message : 'Could not build your site.')
     } finally {
@@ -46,17 +50,25 @@ export function ExportDialog({ album, close }: { album: Album; close: () => void
       <h2>Export website</h2>
       <p>
         Package a read-only copy with {album.pages.length} {album.pages.length === 1 ? 'page' : 'pages'}
-        {size !== undefined ? ' and ' + (size / 1048576).toFixed(1) + ' MB of media' : ''}. Your editable
-        draft stays in this browser.
+        {size !== undefined ? ' and ' + (size / 1_000_000).toFixed(1) + ' MB of media' : ''}. Your
+        editable draft stays in this browser.
       </p>
       {samples && <p className="notice">Your album still includes sample photos.</p>}
       <ol>
         <li>Download and unzip the website.</li>
+        <li>Upload the unzipped files to a private GitHub repository for the published album.</li>
         <li>
-          Upload the whole folder to a static web host. Keep <b>index.html</b> at the top level.
+          Import that repository in Vercel with the <b>Other</b> preset, then deploy and share the link.
         </li>
-        <li>Send the link. To update it, replace the site at the same address.</li>
       </ol>
+      {deployBytes !== undefined && (
+        <p role="status" className={deployBytes > vercelHobbyLimit ? 'notice' : undefined}>
+          {(deployBytes / 1_000_000).toFixed(2)} MB of deployment files. Vercel Hobby allows 100 MB per
+          CLI deployment.
+          {deployBytes > vercelHobbyLimit &&
+            ' This export exceeds the limit. Try smaller videos or photos.'}
+        </p>
+      )}
       <p className="privacy">
         Anyone with the public link can access the original files and their embedded metadata. This
         export does not upload anything.

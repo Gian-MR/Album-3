@@ -2,6 +2,8 @@ import { Zip, ZipPassThrough } from 'fflate'
 import { usedSources, type Album } from '../album/model'
 import { readBlob } from './storage'
 
+export const vercelHobbyLimit = 100_000_000
+
 // Convert references, never arbitrary note text. Use opaque filenames instead of the
 // original camera filenames and omit unfilled slots and unused draft media.
 export function publication(album: Album) {
@@ -68,8 +70,9 @@ export async function exportSite(album: Album, progress: (amount: number) => voi
       progress(++i / total)
     }
     await append('album.json', new Blob([JSON.stringify(snapshot)]))
+    await append('vercel.json', new Blob([JSON.stringify({ framework: null, outputDirectory: '.' })]))
     zip.end()
-    return new Blob(pieces, { type: 'application/zip' })
+    return { archive: new Blob(pieces, { type: 'application/zip' }), deployBytes: size }
   } catch (error) {
     zip.terminate()
     throw error
