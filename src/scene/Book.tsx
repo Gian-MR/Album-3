@@ -12,7 +12,7 @@ import { createPage } from '../album/model'
 
 const smooth = T.MathUtils.smoothstep
 const blank = createPage()
-const releaseSeconds = 2.55
+const releaseSeconds = 4.1
 
 function WindowLight() {
   const { gl, scene } = useThree()
@@ -129,7 +129,7 @@ function Scene(props: SceneProps) {
       finished.current = false
       if (settled) onFinish()
     }
-    if (turning) time.current += Math.min(0.2, dt)
+    if (turning) time.current += Math.min(closed && forward ? 0.05 : 0.2, dt)
     if (!props.intro) rise.current = Math.min(1, rise.current + dt * 1.15)
     const reveal = 1 - Math.pow(1 - rise.current, 3)
     const seconds = reduce ? 10 : time.current

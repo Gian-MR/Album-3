@@ -11,7 +11,7 @@ type Band = {
   side: number
   type: 'band' | 'tail' | 'loop' | 'tie'
 }
-const segments = 52,
+const segments = 88,
   across = 10
 const bands: Band[] = [
   {
@@ -225,12 +225,12 @@ export function Ribbon({
     const p = release.current
     if (p === previous.current) return
     previous.current = p
-    group.current.visible = p < 0.997
+    group.current.visible = p < 1
     if (!group.current.visible) return
     const ease = T.MathUtils.smoothstep
     const mix = T.MathUtils.lerp
     const hand = pullSide.current
-    const slip = ease(p, 0, 0.31)
+    const slip = ease(p, 0, 0.28)
     const open = ease(p, 0.26, 0.5)
     const tug = hand * 0.18 * slip * (1 - open)
     const raise = 0.17 * Math.sin(Math.PI * ease(p, 0, 0.66))
@@ -240,53 +240,57 @@ export function Ribbon({
       const first = side === hand
       // Each bight feeds its length into the corresponding tail. The second
       // bight slips out only once the first has passed through the knot.
-      const feed = first ? slip : ease(p, 0.21, 0.49)
+      const feed = first ? slip : ease(p, 0.18, 0.46)
       const unwrap = ease(p, 0.29, 0.49)
       const loop = band.type === 'loop'
       const tie = band.type === 'tie'
       const wrap = band.type === 'band'
       mesh.visible = !((loop && feed >= 1) || (tie && unwrap >= 1))
       if (!mesh.visible) continue
-      const delay = first ? 0 : 0.055
-      const travel = Math.max(0, (p - 0.435 - delay) / 0.51)
-      const exit = travel * travel
-      const spread = ease(p, 0.37 + delay, 0.7 + delay)
-      const straighten = ease(p, 0.46 + delay, 0.91 + delay)
-      const sweep = Math.sin(Math.PI * straighten)
-      const joinX = tug + side * (0.46 * spread + 0.52 * sweep + exit)
-      const joinY = side * (0.84 * spread + 10 * exit)
-      const joinZ = 0.1 + raise + 0.26 * sweep
-      // Integrate a strip from the knot, preserving its width as the free
-      // tip changes direction. The last few inches lag behind the pull.
-      let tx = joinX,
-        ty = joinY,
-        tz = joinZ
+      // Track distance along the satin from the former knot. As cloth slips
+      // away, each cross section follows its predecessor around the edge.
+      const delay = first ? 0 : 0.045
+      const length = side > 0 ? 4.07 : 3.79
+      const edge = HEIGHT / 2 + 0.08
+      const radius = 0.225
+      const arc = Math.PI * radius
+      const flow = ease(p, 0.385 + delay, 0.95 + delay)
+      const drawn = (length + edge + arc + 0.58) * flow
+      const unroll = ease(p, 0.31, 0.5)
+      const wave = 0.14 * Math.sin(flow * Math.PI)
+      const lift = 0.13 + wave
       for (let i = 0; i <= segments; i++) {
         const t = i / segments
         const bend = Math.sin(Math.PI * t)
-        const phase = 6 * t - 12 * p
-        const freeAngle =
-          mix(
-            -0.62 + 0.32 * feed,
-            -side * 1.34,
-            ease(p, 0.41 + delay + t * 0.08, 0.85 + delay + t * 0.08),
-          ) +
-          0.21 * Math.sin(phase) +
-          side * 0.32 * sweep * Math.cos(t * Math.PI)
-        // Leave the knot tangent to the wrap, then curve toward the pull.
-        const curved = ease(p, 0.32, 0.52) * (1 - ease(t, 0, 0.19))
-        const angle = mix(freeAngle, (-side * Math.PI) / 2, curved)
-        const dx = side * Math.cos(angle),
-          dy = Math.sin(angle)
-        const twist = 0.57 * Math.sin(phase + 1) * Math.sin(2.3 * t) + sweep * 0.46 * (1 - curved)
-        if (i) {
-          const ds = ((side > 0 ? 1.99 : 1.71) + feed * 2.08) / segments
-          tx += dx * ds
-          ty += dy * ds
-          tz += Math.cos(phase) * ds * 0.14
-        }
         const peel = 1 - ease(t, 0, 0.59)
-        const straightenLip = ease(p, 0.46 + delay, 0.68 + delay)
+        const distance = drawn + (wrap ? (edge + arc) * t : -length * t)
+        const free = Math.max(0, -distance)
+        // A rounded bend steers the trailing end toward the knot. Let the
+        // final inches follow with a shallow ripple rather than pivoting.
+        const r = 0.55 + wave
+        const theta = Math.min(Math.PI / 2, free / r)
+        const excess = Math.max(0, free - (r * Math.PI) / 2)
+        const ripple = 1.8 * excess - 5 * flow
+        const tilt = 0.24 * Math.sin(ripple) * ease(excess, 0, 0.75)
+        const turn = Math.min(Math.PI, Math.max(0, distance - edge) / radius)
+        const behind = Math.min(0.62, Math.max(0, distance - edge - arc))
+        // Part the strands at the knot while keeping both edge folds anchored.
+        const part = 0.34 * ease(p, 0.36, 0.54) * (1 - ease(distance, 0, edge))
+        const pathX = side * (part + r * (1 - Math.cos(theta)) + excess)
+        const pathY =
+          side *
+          (Math.min(edge, Math.max(0, distance)) +
+            radius * Math.sin(turn) -
+            behind -
+            r * Math.sin(theta) +
+            0.13 * Math.sin(ripple) * ease(excess, 0, 1))
+        const pathZ =
+          0.055 +
+          lift * (1 - ease(distance, 0, edge)) +
+          0.085 * Math.sin(ripple + 0.6) * ease(excess, 0, 0.8) -
+          radius * (1 - Math.cos(turn))
+        const dir = theta + tilt
+        const twist = 0.58 * Math.sin(ripple + 1) * ease(excess, 0, 0.85)
         for (let j = 0; j <= across; j++) {
           const idx = i * (across + 1) + j
           const v = (2 * j) / across - 1
@@ -302,27 +306,27 @@ export function Ribbon({
             x = tug + x * (1 - unwrap) + hand * 0.09 * unwrap
             y *= 1 - unwrap
             z = mix(z, 0.11, unwrap) + raise
-          } else if (wrap) {
-            // Unfold the lip outside the board before drawing the two ends
-            // away over opposite edges. Keep the join attached to the tail.
-            const u = mix(1 - peel, t, straightenLip)
-            x =
-              mix(x, (-side * v * band.width) / 2, straightenLip) +
-              joinX * (1 - u) +
-              side * sweep * bend * 0.24
-            y =
-              mix(y, side * (HEIGHT / 2 + 0.42) * t, straightenLip) +
-              joinY * (1 - u * (1 - straightenLip))
-            z = mix(z + peel * (joinZ - 0.045), joinZ + 0.13 * bend, straightenLip)
           } else {
-            const extend = feed
-            const width = mix(0.086 + 0.051 * ease(t, 0, 0.18), 0.155, curved) * v
-            const notch = i === segments ? 0.065 * (1 - Math.abs(v)) : 0
-            x = mix(x + tug, tx - dy * width * Math.cos(twist) - dx * notch, extend)
-            y = mix(y, ty + dx * width * Math.cos(twist) - dy * notch, extend)
-            z = mix(z + raise, tz + width * Math.sin(twist) + 0.021 * (1 - v * v), extend)
+            const width = (wrap ? -1 : 1) * v * 0.15
+            const acrossFace = width * Math.cos(twist)
+            const crown = 0.014 * (1 - v * v)
+            const notch = !wrap && i === segments ? 0.045 * (1 - Math.abs(v)) : 0
+            const blend = wrap ? unroll : mix(unroll, feed, ease(t, 0, 0.18))
+            const anchor = wrap ? peel : 1
+            x = mix(
+              x + tug * anchor,
+              pathX + side * (acrossFace * Math.cos(dir) - notch * Math.sin(dir)),
+              blend,
+            )
+            y = mix(
+              y,
+              pathY +
+                side * (acrossFace * Math.sin(dir) + crown * Math.sin(turn) + notch * Math.cos(dir)),
+              blend,
+            )
+            z = mix(z + raise * anchor, pathZ + width * Math.sin(twist) + crown * Math.cos(turn), blend)
           }
-          if (Math.abs(y) < HEIGHT / 2 + 0.03 && x < 0.52) z = Math.max(z, 0.018)
+          if (distance < edge && Math.abs(y) < HEIGHT / 2 + 0.03 && x < 0.52) z = Math.max(z, 0.018)
           pos.setXYZ(idx, x, y, z)
         }
       }
