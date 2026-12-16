@@ -288,7 +288,6 @@ export function Viewer({ album, start = -1, onEdit, preview = false }: Props) {
             Open album
             <ArrowRight />
           </button>
-          <span>or pull the ribbon</span>
         </div>
       ) : (
         <footer className="reader-bottom controls">
@@ -365,9 +364,6 @@ export function Viewer({ album, start = -1, onEdit, preview = false }: Props) {
       {intro && (
         <div className="dedication" onClick={() => setIntro(false)}>
           <p>{album.message}</p>
-          <button className="porcelain" onClick={() => setIntro(false)}>
-            Skip intro <ArrowRight />
-          </button>
         </div>
       )}
       {!ready && !intro && <span className="loading">Opening your album…</span>}

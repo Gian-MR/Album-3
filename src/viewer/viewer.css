@@ -93,13 +93,6 @@
   gap: 12px;
   box-shadow: 0 5px 20px #43161b35;
 }
-.unwrap span {
-  font-size: 14px;
-  text-shadow:
-    0 1px 6px #fff9f3,
-    0 0 11px #fff6e9;
-  font-weight: 550;
-}
 .reader-bottom {
   bottom: var(--bottom);
   left: var(--edge);
@@ -175,11 +168,6 @@
   text-wrap: balance;
   max-height: 70dvh;
   overflow: auto;
-}
-.dedication .porcelain {
-  position: absolute;
-  right: var(--edge);
-  bottom: var(--bottom);
 }
 @keyframes appear {
   from {
@@ -601,9 +589,6 @@
   .viewer {
     --top: 9px;
     --bottom: 9px;
-  }
-  .unwrap span {
-    display: none;
   }
   .viewer-tools .porcelain,
   .unwrap .primary {
