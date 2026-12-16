@@ -1,5 +1,5 @@
-import { type RefObject, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { useFrame } from '@react-three/fiber'
+import { type RefObject, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useFrame, useThree } from '@react-three/fiber'
 import * as T from 'three'
 import { advanceWalk, newWalk } from './chase'
 import { FS } from '../flowers/shader'
@@ -84,6 +84,7 @@ function geometry(data: Float32Array) {
   return geo
 }
 type Model = { coat: Coat } | { wing: Wing }
+type Mouse = { x: number; y: number } | null
 function Creature({
   model,
   path,
@@ -91,6 +92,7 @@ function Creature({
   slot,
   count,
   still,
+  mouse,
 }: {
   model: Model
   path: RefObject<ReturnType<typeof advanceWalk>>
@@ -98,11 +100,13 @@ function Creature({
   slot: number
   count: number
   still: boolean
+  mouse: RefObject<Mouse>
 }) {
   const feline = 'coat' in model
   const data = useMemo(() => ('coat' in model ? cat(model.coat) : butterfly(model.wing)), [model])
   const [dots, lines] = useMemo(() => [geometry(data.dots), geometry(data.lines)], [data])
   const clock = useRef(0)
+  const reaction = useRef(new T.Vector2())
   const departure = useRef({ amount: 0, side: 0 })
   const group = useRef<T.Group>(null!)
   const params = useMemo(
@@ -136,6 +140,7 @@ function Creature({
     const exit = departure.current
     const walk = path.current
     const dt = still ? 0 : Math.min(delta, 0.1)
+    const cursor = active && !still ? mouse.current : null
     let x: number, y: number, s: number
     clock.current += dt
     if (feline) {
@@ -148,7 +153,12 @@ function Creature({
       u.phase.value = walk.phase
       u.jump.value = walk.jump
       u.crouch.value = walk.crouch
-      u.focus.value = walk.focus
+      const attention = cursor
+        ? 1 - T.MathUtils.smoothstep(Math.hypot(cursor.x - x, cursor.y - (y - s)), s, 3.5 * s)
+        : 0
+      reaction.current.x = T.MathUtils.damp(reaction.current.x, attention, 9, dt)
+      u.focus.value = Math.max(walk.focus, reaction.current.x)
+      u.crouch.value = Math.max(walk.crouch, reaction.current.x * 0.6 * (1 - walk.jump))
     } else {
       const time = clock.current
       // Space the three flights along one circuit, with independent banking.
@@ -186,6 +196,26 @@ function Creature({
       u.phase.value =
         time * (13 + slot * 2.2) + slot * 2 + 0.24 * Math.sin(3 * b) + lure * walk.dodge * 2.3
       s = Math.min(32, Math.max(15, w * 0.025), h * 0.05) * (1 + 0.16 * Math.cos(b))
+      const dx = cursor ? x - cursor.x : 0
+      const dy = cursor ? y - cursor.y : 0
+      const distance = Math.hypot(dx, dy)
+      const radius = Math.max(70, 3.6 * s)
+      const retreat = cursor ? 0.78 * (1 - T.MathUtils.smoothstep(distance, 0, radius)) : 0
+      const direction = distance > 0.01 ? Math.atan2(dy, dx) : slot * 2.4 - Math.PI / 2
+      reaction.current.x = T.MathUtils.damp(
+        reaction.current.x,
+        radius * retreat * Math.cos(direction),
+        7,
+        dt,
+      )
+      reaction.current.y = T.MathUtils.damp(
+        reaction.current.y,
+        radius * retreat * Math.sin(direction),
+        7,
+        dt,
+      )
+      x += reaction.current.x
+      y += reaction.current.y
     }
     u.scale.value.set((2 * s) / w, (2 * s) / h)
     u.origin.value.set((2 * x) / w - 1, 1 - (2 * y) / h)
@@ -213,6 +243,30 @@ export function Animals({
   still: boolean
 }) {
   const [present, setPresent] = useState(active)
+  const canvas = useThree((state) => state.gl.domElement)
+  const mouse = useRef<Mouse>(null)
+  useEffect(() => {
+    if (!active || still) return
+    const clear = () => {
+      mouse.current = null
+    }
+    const track = (event: PointerEvent) => {
+      if (event.pointerType !== 'mouse' || event.buttons) return clear()
+      const bounds = canvas.getBoundingClientRect()
+      mouse.current = { x: event.clientX - bounds.left, y: event.clientY - bounds.top }
+    }
+    canvas.addEventListener('pointermove', track, { passive: true })
+    canvas.addEventListener('pointerleave', clear)
+    canvas.addEventListener('pointerdown', clear)
+    window.addEventListener('blur', clear)
+    return () => {
+      canvas.removeEventListener('pointermove', track)
+      canvas.removeEventListener('pointerleave', clear)
+      canvas.removeEventListener('pointerdown', clear)
+      window.removeEventListener('blur', clear)
+      clear()
+    }
+  }, [active, still, canvas])
   const elapsed = useRef(0)
   const walk = useRef(newWalk())
   const path = useRef(advanceWalk(newWalk(), 1, 1, 0, false, true, false))
@@ -266,6 +320,7 @@ export function Animals({
       path={path}
       active={active}
       still={still}
+      mouse={mouse}
     />
   ))
 }
