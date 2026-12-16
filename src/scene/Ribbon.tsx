@@ -184,10 +184,12 @@ void main(){
 export function Ribbon({
   color,
   release,
+  pullSide,
   onHit,
 }: {
   color: string
   release: RefObject<number>
+  pullSide: RefObject<number>
   onHit: (id: string) => void
 }) {
   const group = useRef<T.Group>(null!)
@@ -202,6 +204,7 @@ export function Ribbon({
           uniforms: { dye: { value: new T.Color(color) } },
         })
         const mesh = new T.Mesh(geo, material)
+        mesh.userData.side = band.side
         mesh.castShadow = true
         mesh.receiveShadow = true
         return { mesh, band, rest: geo.getAttribute('position').array.slice() }
@@ -225,54 +228,101 @@ export function Ribbon({
     group.current.visible = p < 0.997
     if (!group.current.visible) return
     const ease = T.MathUtils.smoothstep
-    const loosen = ease(p, 0, 0.47)
-    const lift = ease(p, 0.03, 0.46)
-    const slide = ease(p, 0.16, 0.76)
-    // Accelerate away from the edge. Gravity takes over only after the
-    // wrapped ends have slid completely beyond the back board.
-    const free = Math.max(0, (p - 0.55) / 0.45)
-    const fall = free * free
-    const drift = 1.22 * slide + 3.8 * fall
-    const curl = ease(p, 0.58, 0.91)
-    const swing = Math.sin(Math.PI * ease(p, 0.39, 0.95))
+    const mix = T.MathUtils.lerp
+    const hand = pullSide.current
+    const slip = ease(p, 0, 0.31)
+    const open = ease(p, 0.26, 0.5)
+    const tug = hand * 0.18 * slip * (1 - open)
+    const raise = 0.17 * Math.sin(Math.PI * ease(p, 0, 0.66))
     for (const { mesh, band, rest } of meshes) {
       const pos = mesh.geometry.getAttribute('position')
       const side = band.side
+      const first = side === hand
+      // Each bight feeds its length into the corresponding tail. The second
+      // bight slips out only once the first has passed through the knot.
+      const feed = first ? slip : ease(p, 0.21, 0.49)
+      const unwrap = ease(p, 0.29, 0.49)
+      const loop = band.type === 'loop'
+      const tie = band.type === 'tie'
+      const wrap = band.type === 'band'
+      mesh.visible = !((loop && feed >= 1) || (tie && unwrap >= 1))
+      if (!mesh.visible) continue
+      const delay = first ? 0 : 0.055
+      const travel = Math.max(0, (p - 0.435 - delay) / 0.51)
+      const exit = travel * travel
+      const spread = ease(p, 0.37 + delay, 0.7 + delay)
+      const straighten = ease(p, 0.46 + delay, 0.91 + delay)
+      const sweep = Math.sin(Math.PI * straighten)
+      const joinX = tug + side * (0.46 * spread + 0.52 * sweep + exit)
+      const joinY = side * (0.84 * spread + 10 * exit)
+      const joinZ = 0.1 + raise + 0.26 * sweep
+      // Integrate a strip from the knot, preserving its width as the free
+      // tip changes direction. The last few inches lag behind the pull.
+      let tx = joinX,
+        ty = joinY,
+        tz = joinZ
       for (let i = 0; i <= segments; i++) {
         const t = i / segments
-        const wrap = band.type === 'band'
-        const loose = band.type === 'tail' || wrap ? t : 0
-        const lag = loose * swing
-        const peel = wrap ? 1 - ease(t, 0.08, 0.59) : 1
-        const flutter = Math.sin(t * 5 - p * 8) * lag * (wrap ? curl : 1)
+        const bend = Math.sin(Math.PI * t)
+        const phase = 6 * t - 12 * p
+        const freeAngle =
+          mix(
+            -0.62 + 0.32 * feed,
+            -side * 1.34,
+            ease(p, 0.41 + delay + t * 0.08, 0.85 + delay + t * 0.08),
+          ) +
+          0.21 * Math.sin(phase) +
+          side * 0.32 * sweep * Math.cos(t * Math.PI)
+        // Leave the knot tangent to the wrap, then curve toward the pull.
+        const curved = ease(p, 0.32, 0.52) * (1 - ease(t, 0, 0.19))
+        const angle = mix(freeAngle, (-side * Math.PI) / 2, curved)
+        const dx = side * Math.cos(angle),
+          dy = Math.sin(angle)
+        const twist = 0.57 * Math.sin(phase + 1) * Math.sin(2.3 * t) + sweep * 0.46 * (1 - curved)
+        if (i) {
+          const ds = ((side > 0 ? 1.99 : 1.71) + feed * 2.08) / segments
+          tx += dx * ds
+          ty += dy * ds
+          tz += Math.cos(phase) * ds * 0.14
+        }
+        const peel = 1 - ease(t, 0, 0.59)
+        const straightenLip = ease(p, 0.46 + delay, 0.68 + delay)
         for (let j = 0; j <= across; j++) {
           const idx = i * (across + 1) + j
+          const v = (2 * j) / across - 1
           let x = rest[idx * 3],
             y = rest[idx * 3 + 1],
             z = rest[idx * 3 + 2]
-          if (band.type === 'loop') {
-            const bend = Math.sin(Math.PI * t)
-            x = x * (1 - loosen * 0.64) + side * t * 0.37 * loosen
-            y -= loosen * (bend * 0.49 + t * 0.3)
-            z += 0.15 * loosen * bend
+          if (loop) {
+            const size = 1 - feed
+            x = tug + x * size
+            y = y * size - 0.15 * bend * Math.sin(Math.PI * feed)
+            z = mix(z, 0.14, feed) + raise
+          } else if (tie) {
+            x = tug + x * (1 - unwrap) + hand * 0.09 * unwrap
+            y *= 1 - unwrap
+            z = mix(z, 0.11, unwrap) + raise
+          } else if (wrap) {
+            // Unfold the lip outside the board before drawing the two ends
+            // away over opposite edges. Keep the join attached to the tail.
+            const u = mix(1 - peel, t, straightenLip)
+            x =
+              mix(x, (-side * v * band.width) / 2, straightenLip) +
+              joinX * (1 - u) +
+              side * sweep * bend * 0.24
+            y =
+              mix(y, side * (HEIGHT / 2 + 0.42) * t, straightenLip) +
+              joinY * (1 - u * (1 - straightenLip))
+            z = mix(z + peel * (joinZ - 0.045), joinZ + 0.13 * bend, straightenLip)
+          } else {
+            const extend = feed
+            const width = mix(0.086 + 0.051 * ease(t, 0, 0.18), 0.155, curved) * v
+            const notch = i === segments ? 0.065 * (1 - Math.abs(v)) : 0
+            x = mix(x + tug, tx - dy * width * Math.cos(twist) - dx * notch, extend)
+            y = mix(y, ty + dx * width * Math.cos(twist) - dy * notch, extend)
+            z = mix(z + raise, tz + width * Math.sin(twist) + 0.021 * (1 - v * v), extend)
           }
-          if (band.type === 'tail') {
-            x += side * loosen * t * (side > 0 ? 0.63 : 0.15)
-            y -= loosen * t * 0.24
-            z += loosen * Math.sin(Math.PI * t) * 0.23
-          }
-          x += drift + 0.17 * peel * loosen - lag * 0.31 + flutter * 0.07
-          y += 0.09 * lift * peel - 7.9 * fall + 0.28 * lag * (wrap ? curl : 1)
-          z += 0.38 * lift * peel + flutter * 0.075 - 0.38 * fall
-          if (wrap) {
-            // Keep the returning lip outside the paper until free, then let it curl.
-            y += t * (side * 0.11 * swing - curl * (0.55 + 0.32 * side))
-            x += Math.sin(t * Math.PI) * (0.22 * swing + side * 0.42 * curl)
-            z += t * curl * 0.32
-          }
-          // Bound the satin above the cover, relaxing contact beyond its bevel.
-          const clearance = ease(x, 0.5, 0.73)
-          if (Math.abs(y) < HEIGHT / 2 + 0.025) z = Math.max(z, 0.015 - clearance * 0.85)
+          if (Math.abs(y) < HEIGHT / 2 + 0.03 && x < 0.52) z = Math.max(z, 0.018)
           pos.setXYZ(idx, x, y, z)
         }
       }
@@ -285,7 +335,7 @@ export function Ribbon({
     <group
       onPointerDown={(e) => {
         e.stopPropagation()
-        onHit('cover')
+        onHit(e.object.userData.side < 0 ? 'left-tail' : 'right-tail')
       }}
       ref={group}
       position={[WIDTH * 0.887, 0, 0.018]}

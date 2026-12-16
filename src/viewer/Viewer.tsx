@@ -132,7 +132,7 @@ export function Viewer({ album, start = -1, onEdit, preview = false }: Props) {
     const z = clamp(view.zoom + delta, 0.75, 3)
     setView({ ...view, zoom: z, panX: z > 1 ? view.panX : 0, panY: z > 1 ? view.panY : 0 })
   }
-  const { handlers, pull, onHit } = useGestures({
+  const { handlers, pull, pullSide, onHit } = useGestures({
     view,
     setView,
     closed,
@@ -192,6 +192,7 @@ export function Viewer({ album, start = -1, onEdit, preview = false }: Props) {
     onFinish: finish,
     view,
     pull,
+    pullSide,
     highlight,
     onHit,
     onReady,

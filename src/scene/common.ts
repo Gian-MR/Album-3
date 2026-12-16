@@ -16,6 +16,7 @@ export type SceneProps = {
   onFinish: () => void
   view: View
   pull: RefObject<number>
+  pullSide: RefObject<number>
   highlight?: string
   onHit: (id: string) => void
   onReady: () => void

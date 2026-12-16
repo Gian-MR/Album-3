@@ -15,11 +15,15 @@ type Options = {
 }
 export function useGestures({ view, setView, closed, turning, tool, open, step, onSelect }: Options) {
   const pull = useRef(0),
+    pullSide = useRef(1),
     hit = useRef('')
   const contacts = useRef(new Map<number, Pt>())
   const start = useRef({ x: 0, y: 0, dist: 0, view, gesture: false })
   const onHit = useCallback((id: string) => {
-    hit.current = id
+    if (id === 'left-tail' || id === 'right-tail') {
+      pullSide.current = id === 'left-tail' ? -1 : 1
+      hit.current = 'cover'
+    } else hit.current = id
   }, [])
   const distance = () => {
     const [a, b] = [...contacts.current.values()]
@@ -34,6 +38,7 @@ export function useGestures({ view, setView, closed, turning, tool, open, step, 
     onPointerDownCapture: (e: RP) => {
       if (turning || e.button !== 0) return
       hit.current = ''
+      if (closed) pullSide.current = 1
       const x = e.clientX,
         y = e.clientY
       contacts.current.set(e.pointerId, { x, y })
@@ -52,7 +57,7 @@ export function useGestures({ view, setView, closed, turning, tool, open, step, 
         return
       }
       if (closed) {
-        pull.current = clamp(Math.hypot(dx, dy) / 320, 0, 0.36)
+        pull.current = clamp(Math.hypot(dx, dy) / Math.min(310, innerWidth * 0.47), 0, 0.48)
         return
       }
       if (tool === 'rotate' || e.shiftKey) {
@@ -102,5 +107,5 @@ export function useGestures({ view, setView, closed, turning, tool, open, step, 
       }
     },
   }
-  return { handlers, pull, onHit }
+  return { handlers, pull, pullSide, onHit }
 }

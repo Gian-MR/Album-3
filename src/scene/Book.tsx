@@ -12,7 +12,7 @@ import { createPage } from '../album/model'
 
 const smooth = T.MathUtils.smoothstep
 const blank = createPage()
-const releaseSeconds = 1.95
+const releaseSeconds = 2.55
 
 function WindowLight() {
   const { gl, scene } = useThree()
@@ -218,7 +218,9 @@ function Scene(props: SceneProps) {
             )}
             <Binding />
             <Sockets side={1} />
-            {showRibbon && <Ribbon onHit={onHit} release={release} color={album.ribbon} />}
+            {showRibbon && (
+              <Ribbon pullSide={props.pullSide} onHit={onHit} release={release} color={album.ribbon} />
+            )}
           </group>
         </group>
       </group>
