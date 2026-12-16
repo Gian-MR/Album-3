@@ -993,7 +993,17 @@ export function generate(key) {
   seedRng();
   point = hair = conn = 0;
   clearBuffers();
-  FLOWER_META[key].build();
+  // A single rooted plant, shared by the instanced field.
+  if (key === 'garden-lily' || key === 'garden-sunflower') {
+    const lily = key === 'garden-lily';
+    const root = [0, -2.5, -0.24], center = [0, 0, 0], axis = [-0.21, 0.27, 0.94];
+    addStem(center, [-0.12, -1.3, -0.32], root, 0.04);
+    for (const side of [-1, 1]) {
+      addLeaf([0, -1.37 + side * 0.27, -0.2], [side * 0.62, 0.72, 0.3], side < 0 ? 3 : 0.1, 1.03, lily ? 0.18 : 0.34);
+    }
+    if (lily) addLily(center, axis, 1, {n: 6500});
+    else addSunflower(center, axis, 1);
+  } else FLOWER_META[key].build();
   const result = [PTS, HAIR, FIL, CONN].map(array => new Float32Array(array));
   clearBuffers();
   return result;

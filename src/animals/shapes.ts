@@ -10,7 +10,7 @@ export const defaults: Animals = { cat: 'cycle', butterfly: 'mixed' }
 type P = [number, number, number]
 const { sin, cos, PI, abs, sqrt } = Math
 const tau = PI * 2
-function pen() {
+export function pen(coat?: Coat, shadow = 0, glint = 0xffedc6) {
   let seed = 3267
   const rand = () => (seed = (Math.imul(1664525, seed) + 1013904223) >>> 0) / 4294967296
   const dots: number[] = [],
@@ -42,15 +42,6 @@ function pen() {
   function finish() {
     return { dots: new Float32Array(dots), lines: new Float32Array(lines) }
   }
-  return { rand, dot, line, finish }
-}
-export function cat(coat: Coat) {
-  const { dot, line, rand, finish } = pen()
-  const [fur, shadow, glint, muzzle, iris] = {
-    black: [0x353043, 0x171223, 0xa49bb7, 0x696077, 0xf5cf68],
-    orange: [0xf19a43, 0xa84c24, 0xffdea5, 0xffe4bc, 0x92bf81],
-    white: [0xfffaf4, 0xc3abb1, 0xfffefa, 0xf4e3db, 0x62bad2],
-  }[coat]
   // Part 0 is the torso, 1 the head, 2 the tail and 3–6 the legs.
   function oval(
     id: number,
@@ -85,6 +76,15 @@ export function cat(coat: Coat) {
       }
     }
   }
+  return { rand, dot, line, oval, finish }
+}
+export function cat(coat: Coat) {
+  const [fur, shadow, glint, muzzle, iris] = {
+    black: [0x353043, 0x171223, 0xa49bb7, 0x696077, 0xf5cf68],
+    orange: [0xf19a43, 0xa84c24, 0xffdea5, 0xffe4bc, 0x92bf81],
+    white: [0xfffaf4, 0xc3abb1, 0xfffefa, 0xf4e3db, 0x62bad2],
+  }[coat]
+  const { dot, line, oval, rand, finish } = pen(coat, shadow, glint)
   oval(0, [-0.07, 0.82, 0], [0.83, 0.38, 0.34], 4200, fur, 0.06, 17)
   oval(0, [0.48, 0.91, 0.02], [0.34, 0.4, 0.33], 1450, fur, 0.055)
   for (let i = 0; i < 4; i++) {
