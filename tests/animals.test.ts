@@ -22,3 +22,44 @@ it('keeps the animal choices in read-only exports and accepts older drafts', () 
   album.animals = { cat: 'white', butterfly: 'none' }
   expect(publication(album).snapshot.animals).toEqual(album.animals)
 })
+
+import { advanceWalk, newWalk } from '../src/animals/chase'
+
+it('alternates crossings, pounces at the butterfly and lands before leaving', () => {
+  for (const [w, h] of [
+    [390, 844],
+    [1200, 790],
+  ]) {
+    const walk = newWalk()
+    const frame = (active = true) => advanceWalk(walk, w, h, 1 / 60, active, false, true)
+    for (let lap = 0; lap < 3; lap++) {
+      let apex = frame()
+      for (let n = 0; n < 2400 && walk.lap === lap; n++) {
+        const pose = frame()
+        if (pose.jump > apex.jump) apex = pose
+      }
+      expect(apex.jump).toBeGreaterThan(0.99)
+      expect(apex.lure).toBeGreaterThan(0.99)
+      expect(apex.facing).toEqual(lap % 2 === 0 ? 1 : -1)
+      expect(apex.x).toBeGreaterThan(0)
+      expect(apex.x).toBeLessThan(w)
+      expect(walk.lap).toBe(lap + 1)
+    }
+  }
+})
+it('finishes an existing leap but never starts a chase while leaving or without butterflies', () => {
+  for (const end of [1, 4.3]) {
+    const walk = newWalk()
+    for (let i = 0; i < end * 60; i++) advanceWalk(walk, 1100, 760, 1 / 60, true, false, true)
+    const exits = Array.from({ length: 330 }, () =>
+      advanceWalk(walk, 1100, 760, 1 / 60, false, false, true),
+    )
+    if (end === 1) expect(exits.every((p) => p.jump === 0)).toBe(true)
+    else expect(exits[0].jump).toBeGreaterThan(0.9)
+    expect(exits[90].jump).toBe(0)
+    expect(exits.at(-1)?.visible).toBe(false)
+  }
+  const solo = newWalk()
+  for (let i = 0; i < 420; i++)
+    expect(advanceWalk(solo, 390, 844, 1 / 60, true, false, false).jump).toBe(0)
+})

@@ -197,7 +197,7 @@ function Scene(props: SceneProps) {
   return (
     <>
       <WindowLight />
-      {props.animalMode && !props.intro && <Animals settings={album.animals} still={reduce} />}
+      {!props.intro && <Animals active={props.animalMode} settings={album.animals} still={reduce} />}
       <Bedding book={root} spread={expansion} lift={lift} reduce={reduce} />
       <Flowers key={'left' + floral} reduce={reduce} open={floral >= 0} flower={flower} side={-1} />
       <Flowers key={'right' + floral} reduce={reduce} open={floral >= 0} flower={flowerR} side={1} />
