@@ -122,7 +122,10 @@ function Creature({
       },
       vertexShader: vertex,
       fragmentShader: FS,
+      // Screen-space animals sit above the entire 3D scene.
       transparent: true,
+      depthTest: false,
+      depthWrite: false,
       toneMapped: false,
     }),
     [feline],
@@ -195,7 +198,7 @@ function Creature({
         <shaderMaterial args={[params]} />
       </points>
       <lineSegments geometry={lines} frustumCulled={false} raycast={() => {}} renderOrder={7}>
-        <shaderMaterial args={[params]} depthWrite={false} />
+        <shaderMaterial args={[params]} />
       </lineSegments>
     </group>
   )
