@@ -131,10 +131,10 @@ function Creature({
   return (
     <group ref={group}>
       <points geometry={dots} frustumCulled={false} raycast={() => {}} renderOrder={6}>
-        <shaderMaterial {...params} />
+        <shaderMaterial args={[params]} />
       </points>
       <lineSegments geometry={lines} frustumCulled={false} raycast={() => {}} renderOrder={7}>
-        <shaderMaterial {...params} depthWrite={false} />
+        <shaderMaterial args={[params]} depthWrite={false} />
       </lineSegments>
     </group>
   )
