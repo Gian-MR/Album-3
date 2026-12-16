@@ -382,6 +382,7 @@ export default function Editor({ draft, preview }: EditorProps) {
           page={p}
           selected={selectedItem}
           trim={cover && album.trim}
+          bindingEdge={index >= 0 && index % 2 === 0 ? 'right' : 'left'}
           choose={choose}
           inspect={() => show('item')}
           replace={save}

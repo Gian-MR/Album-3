@@ -295,6 +295,35 @@
   cursor: grab;
   color: var(--wine);
 }
+.binding-guide {
+  position: absolute;
+  inset-block: 0;
+  /* The socket extends about 5.3% of the page width past the inner edge. */
+  width: 5.3%;
+  background: #9527491a;
+  color: #782338;
+  pointer-events: none;
+  display: grid;
+  justify-items: center;
+  align-items: end;
+  padding-bottom: 8px;
+}
+.binding-guide.left {
+  left: 0;
+  border-right: 1px dashed currentColor;
+}
+.binding-guide.right {
+  right: 0;
+  border-left: 1px dashed currentColor;
+}
+.binding-guide span {
+  font-size: 10px;
+  font-weight: 650;
+  writing-mode: vertical-rl;
+  background: var(--paper);
+  border-radius: 3px;
+  padding: 4px 2px;
+}
 .guide {
   position: absolute;
   background: #952749c4;

@@ -34,6 +34,7 @@ type Gesture = { id: number; key: string; start: Item; x: number; y: number; act
 type Props = {
   page: Page
   trim: boolean
+  bindingEdge: 'left' | 'right'
   selected?: Item
   choose: (id: string) => void
   replace: (item: Item, key: string) => void
@@ -41,7 +42,17 @@ type Props = {
   addMedia: (id: string) => void
   upload: (files: File[], target?: string) => void
 }
-export function Artboard({ page, trim, selected, choose, replace, inspect, addMedia, upload }: Props) {
+export function Artboard({
+  page,
+  trim,
+  bindingEdge,
+  selected,
+  choose,
+  replace,
+  inspect,
+  addMedia,
+  upload,
+}: Props) {
   const paper = useRef<HTMLDivElement>(null)
   const drag = useRef<Gesture | null>(null)
   const [zoom, setZoom] = useState(1)
@@ -163,6 +174,13 @@ export function Artboard({ page, trim, selected, choose, replace, inspect, addMe
             }}
           >
             <PageImage page={page} trim={trim} />
+            <div
+              className={`binding-guide ${bindingEdge}`}
+              role="img"
+              aria-label={`Binding overlap area on the ${bindingEdge}`}
+            >
+              <span aria-hidden="true">Spine</span>
+            </div>
             {guides[0] && <i className="guide x" />}
             {guides[1] && <i className="guide y" />}
             {s && (
