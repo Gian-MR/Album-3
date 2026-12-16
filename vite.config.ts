@@ -1,9 +1,9 @@
-import {defineConfig} from 'vite'
+import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 
 export default defineConfig({
-  base:'./',
-  plugins:[react()],
-  build:{chunkSizeWarningLimit:1100},
-  server:{port:5173, strictPort:true},
+  base: './',
+  plugins: [react()],
+  build: { license: { fileName: 'assets/notices.md' }, chunkSizeWarningLimit: 1100 },
+  server: { port: 5173, strictPort: true },
 })

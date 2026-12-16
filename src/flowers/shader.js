@@ -66,7 +66,7 @@ void main() {
   vec3 botanical = mix(aCol, (uTint * (0.20 + length(aCol) * 0.72) + vec3(max(0.,length(aCol)-1.)*.47)), uToned * step(aCol.g, aCol.r + aCol.b * 0.65));
   vC = vec4(botanical * (0.45 + 0.55 * fade), uAlpha * fade * (1.0 - 0.45 * tip));
 }
-`;
+`
 
 export const FS = `
 precision mediump float;
@@ -75,4 +75,4 @@ void main() {
   if(vC.a<0.01) discard;
   gl_FragColor = vec4(mix(vC.rgb,vec3(0.88,0.71,0.61),0.18), vC.a);
 }
-`;
+`
