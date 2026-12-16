@@ -6,6 +6,7 @@ export type View = { zoom: number; panX: number; panY: number; tiltX: number; ti
 export const rest: View = { zoom: 1, panX: 0, panY: 0, tiltX: 0, tiltY: 0 }
 export type Motion = { from: number; to: number }
 export type SceneProps = {
+  animalMode: boolean
   album: Album
   index: number
   intro: boolean

@@ -272,7 +272,7 @@ export function FlowerSettings({
         value={animals.butterfly}
         set={(butterfly) => setAnimals({ ...animals, butterfly })}
       />
-      <p className="hint">Preview the album to see the animals move.</p>
+      <p className="hint">Double-tap Keepsake in the album or preview to show or hide the animals.</p>
     </>
   )
 }

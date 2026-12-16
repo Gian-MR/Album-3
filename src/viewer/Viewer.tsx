@@ -62,6 +62,8 @@ export function Viewer({ album, start = -1, onEdit, preview = false }: Props) {
   const [highlight, setHighlight] = useState('')
   const [intro, setIntro] = useState(!reduce && start === -1 && Boolean(album.message))
   const [quiet, setQuiet] = useState(false)
+  const [animalMode, setAnimalMode] = useState(false)
+  const brandTimer = useRef<number | undefined>(undefined)
   const idle = useRef(0)
   const stage = useRef<HTMLDivElement>(null)
   const closed = index === -1
@@ -107,6 +109,27 @@ export function Viewer({ album, start = -1, onEdit, preview = false }: Props) {
       setMove(null)
     }
   }, [aligned, move])
+  // A click event also covers touch and keyboard activation. Defer the
+  // single-click action until a second tap can claim the gesture.
+  useEffect(
+    () => () => {
+      window.clearTimeout(brandTimer.current)
+      brandTimer.current = undefined
+    },
+    [index, move, overlay],
+  )
+  function activateBrand() {
+    if (brandTimer.current !== undefined) {
+      window.clearTimeout(brandTimer.current)
+      brandTimer.current = undefined
+      setAnimalMode((active) => !active)
+      return
+    }
+    brandTimer.current = window.setTimeout(() => {
+      brandTimer.current = undefined
+      if (!closed) go(-1)
+    }, 375)
+  }
   function reset() {
     setView(rest)
     setTool('pan')
@@ -182,6 +205,7 @@ export function Viewer({ album, start = -1, onEdit, preview = false }: Props) {
     return () => window.removeEventListener('keydown', key)
   })
   const props: SceneProps = {
+    animalMode,
     album,
     index,
     intro,
@@ -239,10 +263,12 @@ export function Viewer({ album, start = -1, onEdit, preview = false }: Props) {
       <header className="viewer-top controls" inert={intro || !!move}>
         <button
           className="brand"
-          title="Return to cover"
+          title="Return to cover · Double-tap to toggle animals"
+          style={{ touchAction: 'manipulation' }}
+          aria-pressed={animalMode}
           aria-label="Return to cover"
           disabled={!!move}
-          onClick={() => go(-1)}
+          onClick={activateBrand}
         >
           <BookHeart strokeWidth={1.5} />
           Keepsake
