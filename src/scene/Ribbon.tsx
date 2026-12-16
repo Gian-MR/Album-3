@@ -37,9 +37,9 @@ const bands: Band[] = [
       [0, 0, 0.043],
       [-0.015, -0.93, 0.049],
       [0, -2.1, 0.041],
-      [0, -HEIGHT / 2 - 0.04, 0.011],
-      [0, -HEIGHT / 2 - 0.075, -0.11],
-      [0, -HEIGHT / 2 - 0.03, -0.28],
+      [0, -HEIGHT / 2 - 0.075, 0.024],
+      [0, -HEIGHT / 2 - 0.135, -0.11],
+      [0, -HEIGHT / 2 - 0.129, -0.28],
     ],
   },
   {
@@ -131,7 +131,10 @@ function bandGeometry(band: Band) {
     const f = t * (band.twist.length - 1),
       a = Math.floor(f)
     const twist = T.MathUtils.lerp(band.twist[a], band.twist[a + 1] ?? band.twist[a], f - a)
-    side.set(-d.y, d.x, 0).normalize().applyAxisAngle(d, twist)
+    // Keep the weave continuous where the wrap bends underneath the book.
+    if (band.type === 'band') side.set(-band.side, 0, 0)
+    else side.set(-d.y, d.x, 0).normalize()
+    side.applyAxisAngle(d, twist)
     normal.crossVectors(d, side).normalize()
     let width = band.width
     if (band.type === 'loop') width *= 0.57 + 0.55 * Math.sin(t * Math.PI)
@@ -221,43 +224,55 @@ export function Ribbon({
     previous.current = p
     group.current.visible = p < 0.997
     if (!group.current.visible) return
-    const loosen = T.MathUtils.smoothstep(p, 0, 0.67),
-      drop = T.MathUtils.smoothstep(p, 0.4, 1)
+    const ease = T.MathUtils.smoothstep
+    const loosen = ease(p, 0, 0.47)
+    const lift = ease(p, 0.03, 0.46)
+    const slide = ease(p, 0.16, 0.76)
+    // Accelerate away from the edge. Gravity takes over only after the
+    // wrapped ends have slid completely beyond the back board.
+    const free = Math.max(0, (p - 0.55) / 0.45)
+    const fall = free * free
+    const drift = 1.22 * slide + 3.8 * fall
+    const curl = ease(p, 0.58, 0.91)
+    const swing = Math.sin(Math.PI * ease(p, 0.39, 0.95))
     for (const { mesh, band, rest } of meshes) {
       const pos = mesh.geometry.getAttribute('position')
       const side = band.side
       for (let i = 0; i <= segments; i++) {
         const t = i / segments
+        const wrap = band.type === 'band'
+        const loose = band.type === 'tail' || wrap ? t : 0
+        const lag = loose * swing
+        const peel = wrap ? 1 - ease(t, 0.08, 0.59) : 1
+        const flutter = Math.sin(t * 5 - p * 8) * lag * (wrap ? curl : 1)
         for (let j = 0; j <= across; j++) {
           const idx = i * (across + 1) + j
           let x = rest[idx * 3],
             y = rest[idx * 3 + 1],
             z = rest[idx * 3 + 2]
           if (band.type === 'loop') {
-            x = x * (1 - loosen * 0.8) + side * t * 0.4 * loosen
-            y -= loosen * (Math.sin(t * Math.PI) * 0.6 + t * 0.38)
-            z += 0.19 * loosen
+            const bend = Math.sin(Math.PI * t)
+            x = x * (1 - loosen * 0.64) + side * t * 0.37 * loosen
+            y -= loosen * (bend * 0.49 + t * 0.3)
+            z += 0.15 * loosen * bend
           }
           if (band.type === 'tail') {
-            x += side * loosen * t * (side > 0 ? 1.28 : 0.58)
-            y -= loosen * t * (side > 0 ? 0.39 : 0.71)
-            z += loosen * Math.sin(Math.PI * t) * 0.38
+            x += side * loosen * t * (side > 0 ? 0.63 : 0.15)
+            y -= loosen * t * 0.24
+            z += loosen * Math.sin(Math.PI * t) * 0.23
           }
-          if (band.type === 'band') {
-            x += loosen * (1 - t) * 0.19
-            z += loosen * 0.31 * (1 - t) + drop * Math.sin(4 * t) * 0.3
-          } else x += loosen * 0.19
-          // The far end trails the knot, bending as it slips clear of the cover.
-          const fall = band.type === 'band' ? Math.pow(drop, 1 + t * 0.74) : drop
-          if (band.type === 'band') {
-            const slip = T.MathUtils.smoothstep(loosen, 0.35, 1)
-            x += Math.sin(t * Math.PI) * slip * 0.32
-            y -= t * slip * 0.38
-            z += Math.sin(t * Math.PI * 2) * slip * 0.09
+          x += drift + 0.17 * peel * loosen - lag * 0.31 + flutter * 0.07
+          y += 0.09 * lift * peel - 7.9 * fall + 0.28 * lag * (wrap ? curl : 1)
+          z += 0.38 * lift * peel + flutter * 0.075 - 0.38 * fall
+          if (wrap) {
+            // Keep the returning lip outside the paper until free, then let it curl.
+            y += t * (side * 0.11 * swing - curl * (0.55 + 0.32 * side))
+            x += Math.sin(t * Math.PI) * (0.22 * swing + side * 0.42 * curl)
+            z += t * curl * 0.32
           }
-          x += fall * (3.7 + 0.33 * t)
-          y -= fall * fall * (4.6 + t)
-          z -= drop * 0.27
+          // Bound the satin above the cover, relaxing contact beyond its bevel.
+          const clearance = ease(x, 0.5, 0.73)
+          if (Math.abs(y) < HEIGHT / 2 + 0.025) z = Math.max(z, 0.015 - clearance * 0.85)
           pos.setXYZ(idx, x, y, z)
         }
       }

@@ -12,6 +12,7 @@ import { createPage } from '../album/model'
 
 const smooth = T.MathUtils.smoothstep
 const blank = createPage()
+const releaseSeconds = 1.95
 
 function WindowLight() {
   const { gl, scene } = useThree()
@@ -132,16 +133,17 @@ function Scene(props: SceneProps) {
     if (!props.intro) rise.current = Math.min(1, rise.current + dt * 1.15)
     const reveal = 1 - Math.pow(1 - rise.current, 3)
     const seconds = reduce ? 10 : time.current
-    const unwrap = closed && forward ? 0.78 : 0
+    const duration = releaseSeconds * (1 - pulled.current)
+    const unwrap = closed && forward ? duration : 0
     const flip = turning ? smooth(seconds, unwrap, unwrap + (closed ? 1.06 : 0.81)) : 0
     turn.current = forward ? flip : 1 - flip
     const opening = closed ? (move ? turn.current : 0) : 1
     const spread = single ? 0 : opening
     const desired =
       move && forward && closed
-        ? T.MathUtils.lerp(pulled.current, 1, smooth(seconds, 0, 0.77))
+        ? Math.min(1, pulled.current + seconds / releaseSeconds)
         : props.pull.current
-    release.current = reduce ? desired : T.MathUtils.damp(release.current, desired, move ? 24 : 13, dt)
+    release.current = reduce || move ? desired : T.MathUtils.damp(release.current, desired, 15, dt)
     if (!move)
       release.current =
         props.pull.current > 0.01 ? Math.max(release.current, props.pull.current) : release.current

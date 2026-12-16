@@ -52,7 +52,7 @@ export function useGestures({ view, setView, closed, turning, tool, open, step, 
         return
       }
       if (closed) {
-        pull.current = clamp(Math.hypot(dx, dy) / 178, 0, 0.58)
+        pull.current = clamp(Math.hypot(dx, dy) / 320, 0, 0.36)
         return
       }
       if (tool === 'rotate' || e.shiftKey) {
