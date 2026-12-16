@@ -224,6 +224,27 @@
 .filters input {
   height: 42px;
 }
+.filters label:has(> select) {
+  position: relative;
+}
+@media (forced-colors: none) {
+  .filters select {
+    appearance: none;
+    padding-inline-end: 34px;
+  }
+  .filters label:has(> select)::after {
+    content: '';
+    position: absolute;
+    inset-inline-end: 15px;
+    bottom: 19px;
+    width: 6px;
+    height: 6px;
+    border: solid currentColor;
+    border-width: 0 1.5px 1.5px 0;
+    transform: rotate(45deg);
+    pointer-events: none;
+  }
+}
 .search {
   position: relative;
   flex: 1 1 220px;
