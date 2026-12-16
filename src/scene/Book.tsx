@@ -13,6 +13,7 @@ import { createPage } from '../album/model'
 const smooth = T.MathUtils.smoothstep
 const blank = createPage()
 const releaseSeconds = 4.1
+const coverSeconds = 1.06
 
 function WindowLight() {
   const { gl, scene } = useThree()
@@ -115,9 +116,13 @@ function Scene(props: SceneProps) {
   // While the next textures load, keep the current spread under the camera.
   const turning = move && ready
   const stationary = move && !ready ? move.from : index
-  const pageR = turning ? baseRight : rightPage(stationary)
+  // Once the cover lands, use its resting mesh while the satin winds back on.
+  const [shut, setShut] = useState<SceneProps['move']>(null)
+  const tying = !!move && move === shut
+  const closing = closed && !forward
+  const pageR = tying ? album.cover : turning ? baseRight : rightPage(stationary)
   const pageL = turning ? baseLeft : leftPage(stationary)
-  const showRibbon = closed && (!move || forward)
+  const showRibbon = closed && (!closing || tying)
   const floral = move?.to ?? index
   const flower = floral < 0 ? album.cover.flower : (album.pages[floral]?.flower ?? album.cover.flower)
   const flowerR = single || floral < 0 ? flower : (album.pages[floral + 1]?.flower ?? flower)
@@ -129,25 +134,27 @@ function Scene(props: SceneProps) {
       finished.current = false
       if (settled) onFinish()
     }
-    if (turning) time.current += Math.min(closed && forward ? 0.05 : 0.2, dt)
+    if (turning) time.current += Math.min(closed ? 0.05 : 0.2, dt)
     if (!props.intro) rise.current = Math.min(1, rise.current + dt * 1.15)
     const reveal = 1 - Math.pow(1 - rise.current, 3)
     const seconds = reduce ? 10 : time.current
     const duration = releaseSeconds * (1 - pulled.current)
     const unwrap = closed && forward ? duration : 0
-    const flip = turning ? smooth(seconds, unwrap, unwrap + (closed ? 1.06 : 0.81)) : 0
+    const flip = turning ? smooth(seconds, unwrap, unwrap + (closed ? coverSeconds : 0.81)) : 0
     turn.current = forward ? flip : 1 - flip
     const opening = closed ? (move ? turn.current : 0) : 1
     const spread = single ? 0 : opening
-    const desired =
-      move && forward && closed
+    const desired = closing
+      ? 1 - T.MathUtils.clamp((seconds - coverSeconds) / releaseSeconds, 0, 1)
+      : move && forward && closed
         ? Math.min(1, pulled.current + seconds / releaseSeconds)
         : props.pull.current
     release.current = reduce || move ? desired : T.MathUtils.damp(release.current, desired, 15, dt)
     if (!move)
       release.current =
         props.pull.current > 0.01 ? Math.max(release.current, props.pull.current) : release.current
-    if (turning && flip === 1 && !finished.current) {
+    if (closing && flip === 1 && !tying && !reduce) setShut(move)
+    if (turning && flip === 1 && (!closing || desired === 0) && !finished.current) {
       finished.current = true
       setLanded(move)
     }
@@ -208,7 +215,7 @@ function Scene(props: SceneProps) {
               cover={pageR === album.cover}
               onHit={onHit}
             />
-            {turning && (
+            {turning && !tying && (
               <TurningLeaf
                 progress={turn}
                 cover={closed}
