@@ -28,7 +28,9 @@ For a phone on a trusted local network, run `npm run dev -- --host` and open the
 
 Pull the ribbon or select **Open album**. Swipe or use the arrow buttons or arrow keys to turn pages. Tap a print to enlarge it. Pinch, scroll or use the zoom controls, then drag to pan. Select Rotate and drag to tilt the book. Reset returns it to reading distance. Select the page number to read the page details and access a list of its prints. The **Memories** gallery filters by date range, location, person, media type and search text. Choose a result to return to the matching print.
 
-A wide screen shows a spread. A phone in portrait shows one page. Reduced motion skips the entrance and turning animations. A 2D reader is available without WebGL 2. No music or sound effects are added. Videos retain their audio.
+A wide screen shows a spread. A phone in portrait shows one page. Reduced motion skips the entrance and turning animations. A 2D reader is available without WebGL 2. Videos retain their audio.
+
+Tap **Keepsake** once to return to the cover, twice for animal visitors, or three times for **Vibe Mode**. In the garden, tap an animal, tap the grass to call nearby pets over, or brush through the flowers. Tap **Keepsake** once to switch the optional wind and birdsong on or off. Triple-tap again or press Escape to return to the same album view. The garden is still with reduced motion or without WebGL 2.
 
 ## Share a read-only website
 
@@ -67,3 +69,9 @@ Publishing resizes still images, converts supported video to 720p MP4, and reuse
 conversions stored in the ignored `.vercel-media-cache/` folder. The editable
 draft stays intact. The local helper accepts exports up to 512 MB and checks that
 the optimized deployment fits the 100 MB Vercel Hobby limit before uploading.
+
+### Garden performance
+
+With the development server running, use `node scripts/garden-benchmark.mjs /tmp/keepsake-benchmark` to capture matched resting screenshots and animated WebGL measurements. Set `URL` if the server is on a different port. Compare two output directories on the same machine. The phone profile uses a narrow WebKit viewport and 2× display scaling. Chromium uses software rendering in this headless configuration.
+
+Each run warms up for 5.5 seconds and records six seconds of draw calls, submitted vertices (including repeated indices and instances), frame cadence and drawing buffer width. The default garden targets 30 FPS. The album uses its own resolution and cadence. These measurements describe rendering workload, not power consumption.
