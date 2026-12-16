@@ -10,6 +10,7 @@ import {
   type Item,
   type Album,
 } from '../album/model'
+import { coats, wings, defaults, type Animals } from '../animals/shapes'
 import { plants } from '../album/paper'
 
 type SelectProps<T extends string> = {
@@ -217,7 +218,17 @@ export function PageSettings({ page: p, cover, album, setPage, change, choose, f
     </>
   )
 }
-export function FlowerSettings({ page: p, setPage }: { page: Page; setPage: PageProps['setPage'] }) {
+export function FlowerSettings({
+  page: p,
+  setPage,
+  animals = defaults,
+  setAnimals,
+}: {
+  page: Page
+  setPage: PageProps['setPage']
+  animals?: Animals
+  setAnimals: (settings: Animals) => void
+}) {
   const f = p.flower
   function patch(next: Partial<Page['flower']>) {
     setPage({ ...p, flower: { ...f, ...next } }, 'flower')
@@ -248,6 +259,20 @@ export function FlowerSettings({ page: p, setPage }: { page: Page; setPage: Page
           </p>
         </>
       )}
+      <div className="section-label">Animals · whole album</div>
+      <Choice
+        name="Cat"
+        options={{ cycle: 'All three in turn', ...coats, none: 'No cats' }}
+        value={animals.cat}
+        set={(cat) => setAnimals({ ...animals, cat })}
+      />
+      <Choice
+        name="Butterflies"
+        options={{ mixed: 'Mixed flight', ...wings, none: 'No butterflies' }}
+        value={animals.butterfly}
+        set={(butterfly) => setAnimals({ ...animals, butterfly })}
+      />
+      <p className="hint">Preview the album to see the animals move.</p>
     </>
   )
 }

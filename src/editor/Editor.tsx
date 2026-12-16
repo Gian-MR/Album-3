@@ -436,7 +436,14 @@ export default function Editor({ draft, preview }: EditorProps) {
               fresh={() => setConfirm('album')}
             />
           )}
-          {panel === 'flowers' && <FlowerSettings page={p} setPage={setPage} />}
+          {panel === 'flowers' && (
+            <FlowerSettings
+              page={p}
+              setPage={setPage}
+              animals={album.animals}
+              setAnimals={(animals) => change({ ...album, animals }, index)}
+            />
+          )}
           {panel === 'decorations' && <DecorationChoices add={add} />}
           {(panel === 'new' || panel === 'layouts') && (
             <LayoutChoices newPage={panel === 'new'} pick={pick} />
