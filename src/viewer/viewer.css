@@ -167,6 +167,8 @@
   text-shadow: 0 3px 28px #fff3de;
   text-wrap: balance;
   max-height: 70dvh;
+  /* Parisienne’s flourishes extend past the line box. */
+  padding: 0.25em 0.35em 0.45em;
   overflow: auto;
 }
 @keyframes appear {
