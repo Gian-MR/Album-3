@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import * as T from 'three'
+import { Animals } from '../animals/Animals'
 import { Bedding } from './Bedding'
 import { Binding, Stack, Sockets } from './Binding'
 import { Leaf, TurningLeaf } from './Leaf'
@@ -196,6 +197,7 @@ function Scene(props: SceneProps) {
   return (
     <>
       <WindowLight />
+      {!props.intro && <Animals settings={album.animals} still={reduce} />}
       <Bedding book={root} spread={expansion} lift={lift} reduce={reduce} />
       <Flowers key={'left' + floral} reduce={reduce} open={floral >= 0} flower={flower} side={-1} />
       <Flowers key={'right' + floral} reduce={reduce} open={floral >= 0} flower={flowerR} side={1} />

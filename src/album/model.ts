@@ -67,6 +67,7 @@ export type Page = Details & {
   flower: Flower
 }
 export type Album = {
+  animals?: import('../animals/shapes').Animals
   version: 1
   cover: Page
   pages: Page[]
