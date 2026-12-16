@@ -5,6 +5,10 @@ import { type Album } from '../album/model'
 import { exportBytes, exportSite, vercelHobbyLimit } from './export'
 
 export function ExportDialog({ album, close }: { album: Album; close: () => void }) {
+  const canPublish =
+    import.meta.env.DEV && ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)
+  const [publishing, setPublishing] = useState(false)
+  const [published, setPublished] = useState<{ url: string; deployBytes: number; verified: boolean }>()
   const [link, setLink] = useState('')
   const [deployBytes, setDeployBytes] = useState<number>()
   const [size, setSize] = useState<number>()
@@ -42,9 +46,37 @@ export function ExportDialog({ album, close }: { album: Album; close: () => void
       setAmount(undefined)
     }
   }
+  async function publish() {
+    const job = (abort.current = new AbortController())
+    setError('')
+    setPublished(undefined)
+    setPublishing(true)
+    try {
+      const { archive } = await exportSite(album, () => {}, job.signal)
+      const response = await fetch('/__keepsake/publish', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/zip' },
+        body: archive,
+        signal: job.signal,
+      })
+      const result = await response.json()
+      if (!response.ok) throw new Error(result.error ?? 'Could not publish the album.')
+      setPublished(result)
+    } catch (e) {
+      if (!job.signal.aborted) setError(e instanceof Error ? e.message : 'Could not publish the album.')
+    } finally {
+      setPublishing(false)
+    }
+  }
   return (
-    <Modal label="Export website" className="export-modal" onClose={close}>
-      <button className="icon dismiss" aria-label="Close export" onClick={close}>
+    <Modal
+      label="Export website"
+      className="export-modal"
+      onClose={() => {
+        if (!publishing) close()
+      }}
+    >
+      <button className="icon dismiss" aria-label="Close export" disabled={publishing} onClick={close}>
         <X />
       </button>
       <h2>Export website</h2>
@@ -54,6 +86,28 @@ export function ExportDialog({ album, close }: { album: Album; close: () => void
         editable draft stays in this browser.
       </p>
       {samples && <p className="notice">Your album still includes sample photos.</p>}
+      {canPublish && (
+        <>
+          <p>
+            Publish an optimized copy to your existing Vercel link. Anyone with that link can view it.
+          </p>
+          <button className="primary" onClick={publish} disabled={publishing || amount !== undefined}>
+            {publishing ? 'Optimizing and publishing…' : 'Publish to Vercel'}
+          </button>
+          {publishing && (
+            <p role="status">Keep this window open. Video conversion can take a few minutes.</p>
+          )}
+          {published && (
+            <p role="status">
+              {published.verified ? 'Published' : 'Deployed. Check the live link for the update'} (
+              {(published.deployBytes / 1_000_000).toFixed(2)} MB).{' '}
+              <a href={published.url} target="_blank" rel="noreferrer">
+                Open the live album
+              </a>
+            </p>
+          )}
+        </>
+      )}
       <ol>
         <li>Download and unzip the website.</li>
         <li>Upload the unzipped files to a private GitHub repository for the published album.</li>
@@ -70,8 +124,8 @@ export function ExportDialog({ album, close }: { album: Album; close: () => void
         </p>
       )}
       <p className="privacy">
-        Anyone with the public link can access the original files and their embedded metadata. This
-        export does not upload anything.
+        The website ZIP includes originals and their embedded metadata. Publishing with the Vercel button
+        optimizes a separate copy.
       </p>
       {error && <p role="alert">{error}</p>}
       {amount !== undefined ? (
@@ -83,7 +137,7 @@ export function ExportDialog({ album, close }: { album: Album; close: () => void
           <Download /> Download website
         </a>
       ) : (
-        <button className="primary" onClick={bundle}>
+        <button className="primary" onClick={bundle} disabled={publishing}>
           <PackageOpen /> Prepare website
         </button>
       )}

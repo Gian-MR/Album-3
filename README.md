@@ -55,3 +55,15 @@ If the browser cannot open an original, the reader shows its preview and offers 
 The shared painter in `src/album` renders the same coordinates to the editing canvas and the 3D leaves. `src/scene` contains the Three.js book, simulated ribbon, fold animation and textured bedding. The phone and desktop readers share `src/viewer`. Draft persistence and ZIP creation are isolated in `src/editor`.
 
 The flower generators and bloom shader are adapted from [Gian-MR/Flowers at a3378d9](https://github.com/Gian-MR/Flowers/blob/a3378d996cc49e457eef211b56889bb72c68741c/index.html). They run in a worker and use sampled point and line buffers. [Asset notes](docs/asset-prompts.md) describe the locally bundled example prints, paper, fabric and pressed plants.
+
+### Publish directly to the existing Vercel album
+
+On macOS, open Keepsake at `http://localhost:5173` with `npm run dev`. Sign in to the
+Vercel CLI once with `npx vercel login` if needed. In the editor, open **Export site** and
+select **Publish to Vercel**. It updates `https://keepsake-album.vercel.app` under
+`gian-miranda-s-projects`, using your local Vercel credentials.
+
+Publishing resizes still images, converts supported video to 720p MP4, and reuses
+conversions stored in the ignored `.vercel-media-cache/` folder. The editable
+draft stays intact. The local helper accepts exports up to 512 MB and checks that
+the optimized deployment fits the 100 MB Vercel Hobby limit before uploading.

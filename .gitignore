@@ -10,3 +10,5 @@ playwright-report/
 .env*
 *.zip
 *.tsbuildinfo
+
+.vercel-media-cache/
