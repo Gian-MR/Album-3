@@ -1,5 +1,6 @@
+import { useAlbumFrame } from '../scene/albumFrame'
 import { type RefObject, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { useFrame, useThree } from '@react-three/fiber'
+import { useThree } from '@react-three/fiber'
 import * as T from 'three'
 import { advanceWalk, newWalk } from './chase'
 import { FS } from '../flowers/shader'
@@ -7,12 +8,19 @@ import { cat, butterfly, defaults, type Animals as Settings, type Coat, type Win
 
 // Like the flower filaments, draw directly in screen space so camera zoom and
 // book rotation never disturb the animal's stride or wing span.
-const vertex = `
+export const vertex = `
 attribute float part;
+#ifdef GARDEN
+varying vec2 tex;
+#else
 attribute vec4 tint;
+#endif
 uniform vec2 origin,scale;
 uniform float phase,angle,facing,diameter,opacity,jump,crouch,focus;
 varying vec4 vC;
+#ifdef GARDEN
+uniform float restPose, wag, roll;
+#endif
 void main(){
  vec3 p=position;
  #ifdef CAT
@@ -22,6 +30,9 @@ void main(){
    float foot=1.-smoothstep(.08,.82,p.y);
    float lift=max(0.,sin(gait));
    float reach=jump*jump;
+   #ifdef GARDEN
+   reach=0.;
+   #endif
    p.x+=(foot*(-.34*cos(gait))+(front-.5)*.23*lift*sin(foot*3.14))*(1.-reach);
    p.y+=foot*lift*.26*(1.-reach);
    // Rotate each front leg about its shoulder, with one paw leading.
@@ -55,6 +66,21 @@ void main(){
    p.xy=mat2(cos(pitch),sin(pitch),-sin(pitch),cos(pitch))*p.xy;
    p.y+=.8+jump*1.3;
  }
+ #ifdef GARDEN
+ if(part>=0.){
+   if(part==2.) p.y+=wag*max(0.,-p.x-.7);
+   if(part>2.5) {
+     p.x+=restPose*(mod(part-3.,2.)-.45)*.72*max(0.,1.-p.y);
+     p.y*=1.-.64*restPose;
+   } else {
+     p.y-=restPose*(part==1.?.68:.44);
+     if(part==2.) p.y-=restPose*max(0.,p.y-.55)*.83;
+   }
+   p.y-=.42;
+   p.xy=mat2(cos(roll),sin(roll),-sin(roll),cos(roll))*p.xy;
+   p.y+=.42;
+ }
+ #endif
  p.x*=facing;
  #else
  // The tips trail the wing roots slightly on each upstroke.
@@ -73,9 +99,13 @@ void main(){
  #endif
  -p.z*.001,1.);
  gl_PointSize=diameter;
+ #ifdef GARDEN
+ tex=uv;
+ #else
  vC=vec4(tint.rgb,tint.a*opacity);
+ #endif
 }`
-function geometry(data: Float32Array) {
+export function geometry(data: Float32Array) {
   const geo = new T.BufferGeometry(),
     buf = new T.InterleavedBuffer(data, 8)
   geo.setAttribute('position', new T.InterleavedBufferAttribute(buf, 3, 0))
@@ -134,7 +164,7 @@ function Creature({
     }),
     [feline],
   )
-  useFrame(({ size, gl }, delta) => {
+  useAlbumFrame(({ size, gl }, delta) => {
     const { width: w, height: h } = size
     const u = params.uniforms
     const exit = departure.current
@@ -270,7 +300,7 @@ export function Animals({
   const elapsed = useRef(0)
   const walk = useRef(newWalk())
   const path = useRef(advanceWalk(newWalk(), 1, 1, 0, false, true, false))
-  useFrame(({ size }, dt) => {
+  useAlbumFrame(({ size }, dt) => {
     if (!present) return
     path.current = advanceWalk(
       walk.current,
@@ -288,7 +318,7 @@ export function Animals({
     if (active || still) setPresent(active)
   }, [active, still])
   // Use the scene clock, so a paused album also pauses the exit.
-  useFrame((_, dt) => {
+  useAlbumFrame((_, dt) => {
     if (active || !present || still) return
     elapsed.current += Math.min(dt, 0.1)
     if (elapsed.current >= (settings.cat === 'none' ? 1.85 : 5.5)) setPresent(false)

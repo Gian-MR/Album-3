@@ -1,6 +1,7 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import * as T from 'three'
+import { AlbumPaused } from './albumFrame'
 import { Animals } from '../animals/Animals'
 import { Bedding } from './Bedding'
 import { Binding, Stack, Sockets } from './Binding'
@@ -11,6 +12,7 @@ import { Flowers } from '../flowers/Flowers'
 import { usePapers } from './usePaper'
 import { createPage } from '../album/model'
 
+const Garden = lazy(() => import('../garden/Garden'))
 const smooth = T.MathUtils.smoothstep
 const blank = createPage()
 const releaseSeconds = 4.1
@@ -68,7 +70,7 @@ function WindowLight() {
   )
 }
 
-function Scene(props: SceneProps) {
+function Scene(props: SceneProps & { onResolution: (dpr: number) => void }) {
   const { album, single, view, reduce, onFinish, onReady, highlight, onHit } = props
   // The DOM and the Three scene commit independently. Mount the destination
   // leaves and their pointer handlers before the viewer accepts the first tap.
@@ -76,6 +78,8 @@ function Scene(props: SceneProps) {
   const settled = landed && landed === props.move
   const move = settled ? null : props.move
   const index = settled ? landed.to : props.index
+  const albumGroup = useRef<T.Group>(null!)
+  const gardenProgress = useRef(0)
   const root = useRef<T.Group>(null!),
     spine = useRef<T.Group>(null!),
     left = useRef<T.Group>(null!)
@@ -128,6 +132,10 @@ function Scene(props: SceneProps) {
   const flower = floral < 0 ? album.cover.flower : (album.pages[floral]?.flower ?? album.cover.flower)
   const flowerR = single || floral < 0 ? flower : (album.pages[floral + 1]?.flower ?? flower)
   useFrame(({ size, viewport, clock, pointer }, dt) => {
+    if (!props.garden && !props.gardenSettled) gardenProgress.current = 0
+    const fade = smooth(gardenProgress.current, 0.04, 0.41)
+    albumGroup.current.visible = gardenProgress.current < 0.5
+    if (!albumGroup.current.visible && !move) return
     if (lastMove.current !== move) {
       pulled.current = release.current
       time.current = 0
@@ -191,62 +199,95 @@ function Scene(props: SceneProps) {
     expansion.current = spread
     lift.current = hover * 0.055
     body.current.position.z = hover * 0.038
+    body.current.scale.setScalar(1 - 0.18 * fade)
+    body.current.position.y = -0.64 * fade
     camera.visible = !props.intro && (first.current || ready)
     prev.current = true
   }, -1)
   return (
     <>
-      <WindowLight />
-      {!props.intro && <Animals active={props.animalMode} settings={album.animals} still={reduce} />}
-      <Bedding book={root} spread={expansion} lift={lift} reduce={reduce} />
-      <Flowers key={'left' + floral} reduce={reduce} open={floral >= 0} flower={flower} side={-1} />
-      <Flowers key={'right' + floral} reduce={reduce} open={floral >= 0} flower={flowerR} side={1} />
-      <group ref={root}>
-        <group ref={body}>
-          <group ref={spine}>
-            <Stack side={1} color={album.cover.color} />
-            <group ref={left}>
-              <Sockets side={-1} />
-              <Stack side={-1} color={album.cover.color} />
-              {pageL && <Leaf side={-1} page={pageL} map={maps.get(pageL)} onHit={onHit} />}
+      {(props.garden || props.gardenSettled) && (
+        <Suspense fallback={null}>
+          <Garden
+            onResolution={props.onResolution}
+            active={props.garden}
+            reduce={reduce}
+            progress={gardenProgress}
+            onSettled={props.onGardenSettled}
+          />
+        </Suspense>
+      )}
+      <AlbumPaused.Provider value={props.garden && props.gardenSettled}>
+        <group ref={albumGroup}>
+          <WindowLight />
+          {!props.intro && <Animals active={props.animalMode} settings={album.animals} still={reduce} />}
+          <Bedding book={root} spread={expansion} lift={lift} reduce={reduce} />
+          <Flowers key={'left' + floral} reduce={reduce} open={floral >= 0} flower={flower} side={-1} />
+          <Flowers key={'right' + floral} reduce={reduce} open={floral >= 0} flower={flowerR} side={1} />
+          <group ref={root}>
+            <group ref={body}>
+              <group ref={spine}>
+                <Stack side={1} color={album.cover.color} />
+                <group ref={left}>
+                  <Sockets side={-1} />
+                  <Stack side={-1} color={album.cover.color} />
+                  {pageL && <Leaf side={-1} page={pageL} map={maps.get(pageL)} onHit={onHit} />}
+                </group>
+                <Leaf
+                  side={1}
+                  page={pageR}
+                  map={maps.get(pageR)}
+                  cover={pageR === album.cover}
+                  onHit={onHit}
+                />
+                {turning && !tying && (
+                  <TurningLeaf
+                    progress={turn}
+                    cover={closed}
+                    front={{ page: front, map: maps.get(front) }}
+                    back={{ page: back, map: back ? maps.get(back) : undefined }}
+                  />
+                )}
+                <Binding />
+                <Sockets side={1} />
+                {showRibbon && (
+                  <Ribbon
+                    pullSide={props.pullSide}
+                    onHit={onHit}
+                    release={release}
+                    color={album.ribbon}
+                  />
+                )}
+              </group>
             </group>
-            <Leaf
-              side={1}
-              page={pageR}
-              map={maps.get(pageR)}
-              cover={pageR === album.cover}
-              onHit={onHit}
-            />
-            {turning && !tying && (
-              <TurningLeaf
-                progress={turn}
-                cover={closed}
-                front={{ page: front, map: maps.get(front) }}
-                back={{ page: back, map: back ? maps.get(back) : undefined }}
-              />
-            )}
-            <Binding />
-            <Sockets side={1} />
-            {showRibbon && (
-              <Ribbon pullSide={props.pullSide} onHit={onHit} release={release} color={album.ribbon} />
-            )}
           </group>
         </group>
-      </group>
+      </AlbumPaused.Provider>
     </>
   )
 }
 
 export default function Book(props: SceneProps) {
+  const [resolution, setResolution] = useState(1.25)
+  const [hidden, setHidden] = useState(document.hidden)
+  useEffect(() => {
+    const sync = () => setHidden(document.hidden)
+    document.addEventListener('visibilitychange', sync)
+    return () => document.removeEventListener('visibilitychange', sync)
+  }, [])
   return (
     <Canvas
       camera={{ position: [0, 0, 14], fov: 27, near: 0.1, far: 80 }}
-      dpr={[1, 2]}
+      dpr={[1, props.garden && props.gardenSettled ? resolution : 2]}
       shadows="percentage"
       gl={{ alpha: true, antialias: true, toneMapping: T.NoToneMapping }}
-      frameloop={props.paused || (props.reduce && !props.move) ? 'demand' : 'always'}
+      frameloop={
+        hidden || props.paused || (props.garden && props.gardenSettled) || (props.reduce && !props.move)
+          ? 'demand'
+          : 'always'
+      }
     >
-      <Scene {...props} />
+      <Scene {...props} onResolution={setResolution} />
     </Canvas>
   )
 }

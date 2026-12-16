@@ -1,5 +1,5 @@
+import { useAlbumFrame } from '../scene/albumFrame'
 import { useEffect, useMemo, useRef, type RefObject } from 'react'
-import { useFrame } from '@react-three/fiber'
 import * as T from 'three'
 import { HEIGHT, WIDTH } from './common'
 
@@ -221,7 +221,7 @@ export function Ribbon({
     [meshes],
   )
   const previous = useRef(-1)
-  useFrame(() => {
+  useAlbumFrame(() => {
     const p = release.current
     if (p === previous.current) return
     previous.current = p

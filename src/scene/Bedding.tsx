@@ -1,5 +1,6 @@
+import { useAlbumFrame } from '../scene/albumFrame'
 import { useEffect, useMemo, type RefObject } from 'react'
-import { useFrame, useLoader, useThree } from '@react-three/fiber'
+import { useLoader, useThree } from '@react-three/fiber'
 import * as T from 'three'
 import clothUrl from '../assets/morning.webp'
 import { HEIGHT, WIDTH } from './common'
@@ -79,7 +80,7 @@ export function Bedding({ book, spread, lift, reduce }: Props) {
     [texture],
   )
   useEffect(() => () => material.dispose(), [material])
-  useFrame(({ size, pointer }, dt) => {
+  useAlbumFrame(({ size, pointer }, dt) => {
     const u = material.uniforms,
       b = book.current,
       s = b.scale.x

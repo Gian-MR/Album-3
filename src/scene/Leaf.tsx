@@ -1,4 +1,5 @@
-import { useFrame, type ThreeEvent } from '@react-three/fiber'
+import { useAlbumFrame } from '../scene/albumFrame'
+import { type ThreeEvent } from '@react-three/fiber'
 import { useMemo, useRef, type RefObject } from 'react'
 import * as T from 'three'
 import { WIDTH as W, HEIGHT as H } from './common'
@@ -88,7 +89,7 @@ export function TurningLeaf({
     return g
   }, [geo])
   const previous = useRef(-1)
-  useFrame(() => {
+  useAlbumFrame(() => {
     const p = progress.current
     if (p === previous.current) return
     previous.current = p

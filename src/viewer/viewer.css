@@ -636,3 +636,29 @@
     min-width: 54px;
   }
 }
+
+.viewer.garden .stage {
+  cursor: default;
+}
+.garden .viewer-tools,
+.garden .unwrap,
+.garden .reader-bottom {
+  display: none;
+}
+.garden .brand {
+  animation: sunlit 0.85s ease-out;
+  opacity: 0.78;
+}
+.garden .brand svg:last-child {
+  width: 17px;
+  height: 17px;
+}
+@keyframes sunlit {
+  35% {
+    color: #aa5b16;
+    text-shadow:
+      0 0 14px #fff7b8,
+      0 0 24px #ffc35a;
+    transform: scale(1.045);
+  }
+}

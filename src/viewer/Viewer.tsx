@@ -1,6 +1,7 @@
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   ArrowRight,
+  Volume2,
   BookHeart,
   BookOpen,
   ChevronLeft,
@@ -20,6 +21,7 @@ import { rest, type Motion, type SceneProps } from '../scene/common'
 import { Gallery, MediaView, PageDetails } from './Gallery'
 import { FlatBook, BookBoundary } from './FlatBook'
 import { useGestures } from './useGestures'
+import { ambience } from '../garden/sound'
 import './viewer.css'
 
 const Book = lazy(() => import('../scene/Book'))
@@ -63,6 +65,21 @@ export function Viewer({ album, start = -1, onEdit, preview = false }: Props) {
   const [intro, setIntro] = useState(!reduce && start === -1 && Boolean(album.message))
   const [quiet, setQuiet] = useState(false)
   const [animalMode, setAnimalMode] = useState(false)
+  const [garden, setGarden] = useState(false)
+  const [gardenSettled, setGardenSettled] = useState(false)
+  const inGarden = garden || gardenSettled
+  const [sound, setSound] = useState(false)
+  const pendingAudio = useRef<AudioContext | null>(null)
+  const stopSound = useRef<ReturnType<typeof ambience> | null>(null)
+  useEffect(() => () => stopSound.current?.(), [])
+  function toggleGarden() {
+    stopSound.current?.()
+    stopSound.current = null
+    setSound(false)
+    setGarden((v) => !v)
+    showUI()
+  }
+  const taps = useRef(0)
   const brandTimer = useRef<number | undefined>(undefined)
   const idle = useRef(0)
   const stage = useRef<HTMLDivElement>(null)
@@ -109,25 +126,49 @@ export function Viewer({ album, start = -1, onEdit, preview = false }: Props) {
       setMove(null)
     }
   }, [aligned, move])
-  // A click event also covers touch and keyboard activation. Defer the
-  // single-click action until a second tap can claim the gesture.
+  // Touch, mouse and keyboard activation share one sequence. Commit only
+  // the longest matching gesture so a triple never changes visitor settings.
   useEffect(
     () => () => {
       window.clearTimeout(brandTimer.current)
-      brandTimer.current = undefined
+      taps.current = 0
+      void pendingAudio.current?.close()
+      pendingAudio.current = null
     },
-    [index, move, overlay],
+    [index, move, overlay, garden],
   )
   function activateBrand() {
-    if (brandTimer.current !== undefined) {
-      window.clearTimeout(brandTimer.current)
-      brandTimer.current = undefined
-      setAnimalMode((active) => !active)
+    window.clearTimeout(brandTimer.current)
+    if (++taps.current === 3) {
+      taps.current = 0
+      toggleGarden()
       return
     }
+    // Unlock audio during the user gesture on iOS. Stay silent until the
+    // single tap is confirmed, as it might be the start of an exit.
+    if (garden && !sound && taps.current === 1 && typeof AudioContext !== 'undefined') {
+      const ctx = new AudioContext()
+      pendingAudio.current = ctx
+      // A rapid exit may close a suspended WebKit context before it wakes.
+      if (ctx.state === 'suspended')
+        void ctx.resume().catch((error) => {
+          if (ctx.state !== 'closed') console.error(error)
+        })
+    }
     brandTimer.current = window.setTimeout(() => {
-      brandTimer.current = undefined
-      if (!closed) go(-1)
+      const count = taps.current
+      taps.current = 0
+      if (garden) {
+        if (count === 1 && typeof AudioContext !== 'undefined') {
+          if (sound) {
+            stopSound.current?.()
+            stopSound.current = null
+          } else if (pendingAudio.current) stopSound.current = ambience(pendingAudio.current)
+          setSound(!sound)
+        } else void pendingAudio.current?.close()
+        pendingAudio.current = null
+      } else if (count === 2) setAnimalMode((active) => !active)
+      else if (!closed) go(-1)
     }, 375)
   }
   function reset() {
@@ -135,7 +176,7 @@ export function Viewer({ album, start = -1, onEdit, preview = false }: Props) {
     setTool('pan')
   }
   function go(n: number, id = '') {
-    if (move || n < -1 || n >= album.pages.length) return
+    if (inGarden || move || n < -1 || n >= album.pages.length) return
     setIntro(false)
     reset()
     showUI()
@@ -159,7 +200,7 @@ export function Viewer({ album, start = -1, onEdit, preview = false }: Props) {
     view,
     setView,
     closed,
-    turning: !!move || intro,
+    turning: !!move || intro || inGarden,
     tool,
     open: () => go(0),
     step,
@@ -168,6 +209,10 @@ export function Viewer({ album, start = -1, onEdit, preview = false }: Props) {
   useEffect(() => {
     function key(e: KeyboardEvent) {
       if (overlay || move || e.metaKey || e.ctrlKey || e.altKey) return
+      if (inGarden) {
+        if (garden && e.key === 'Escape') toggleGarden()
+        return
+      }
       showUI()
       if (intro) {
         if (e.key === 'Escape' || e.key === 'Enter' || e.key === ' ') {
@@ -205,6 +250,9 @@ export function Viewer({ album, start = -1, onEdit, preview = false }: Props) {
     return () => window.removeEventListener('keydown', key)
   })
   const props: SceneProps = {
+    garden,
+    gardenSettled,
+    onGardenSettled: setGardenSettled,
     animalMode,
     album,
     index,
@@ -227,18 +275,19 @@ export function Viewer({ album, start = -1, onEdit, preview = false }: Props) {
         .map((p) => p.title)
         .filter(Boolean)
         .join(' · ')
-  const idleClass = quiet && !closed && !overlay && !move
+  const idleClass = quiet && !inGarden && !closed && !overlay && !move
   return (
     <main
       className={
         'viewer ' +
+        (inGarden ? 'garden ' : '') +
         (closed ? 'is-closed ' : '') +
         (idleClass ? 'quiet ' : '') +
         (move ? 'moving ' : '') +
         (intro ? 'intro ' : '') +
         (ready ? 'ready' : '')
       }
-      onPointerMove={showUI}
+      onPointerMove={inGarden ? undefined : showUI}
       onPointerDownCapture={showUI}
       onFocus={showUI}
     >
@@ -246,7 +295,8 @@ export function Viewer({ album, start = -1, onEdit, preview = false }: Props) {
         ref={stage}
         className={'stage ' + tool + (view.zoom > 1 ? ' magnified' : '')}
         {...handlers}
-        aria-label="Album"
+        aria-busy={garden !== gardenSettled}
+        aria-label={inGarden ? 'Secret garden' : 'Album'}
         data-renderer={gpu ? '3d' : 'flat'}
         data-page={index + 1}
       >
@@ -260,18 +310,22 @@ export function Viewer({ album, start = -1, onEdit, preview = false }: Props) {
           <FlatBook {...props} />
         )}
       </div>
-      <header className="viewer-top controls" inert={intro || !!move}>
+      <header className="viewer-top controls" inert={intro || !!move || (!garden && gardenSettled)}>
         <button
           className="brand"
-          title="Return to cover · Double-tap to toggle animals"
+          title={
+            garden
+              ? 'Tap for garden sounds · Triple-tap or Esc to return'
+              : 'Return to cover · Double-tap to toggle animals · Triple-tap for Vibe Mode'
+          }
           style={{ touchAction: 'manipulation' }}
-          aria-pressed={animalMode}
-          aria-label="Return to cover"
+          aria-pressed={garden ? sound : animalMode}
+          aria-label={garden ? 'Garden sounds · Triple-tap to return to album' : 'Return to cover'}
           disabled={!!move}
           onClick={activateBrand}
         >
           <BookHeart strokeWidth={1.5} />
-          Keepsake
+          Keepsake {sound && <Volume2 size={16} />}
         </button>
         <div className="viewer-tools">
           {(!closed || onEdit) && (
@@ -302,7 +356,9 @@ export function Viewer({ album, start = -1, onEdit, preview = false }: Props) {
         </div>
       </header>
       <div className="sr" aria-live="polite">
-        {closed ? 'Album cover' : 'Page ' + (index + 1)} {title}
+        {garden
+          ? 'Vibe Mode. Tap Keepsake for sound or triple-tap to return to the album.'
+          : (closed ? 'Album cover' : 'Page ' + (index + 1)) + ' ' + title}
       </div>
       {closed ? (
         <div className="unwrap controls" inert={intro || !!move}>

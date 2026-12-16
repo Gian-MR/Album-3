@@ -6,6 +6,9 @@ export type View = { zoom: number; panX: number; panY: number; tiltX: number; ti
 export const rest: View = { zoom: 0.8, panX: 0, panY: 0, tiltX: 0, tiltY: 0 }
 export type Motion = { from: number; to: number }
 export type SceneProps = {
+  garden: boolean
+  gardenSettled: boolean
+  onGardenSettled: (visible: boolean) => void
   animalMode: boolean
   album: Album
   index: number

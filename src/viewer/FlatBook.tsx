@@ -1,8 +1,10 @@
-import { Component, useEffect, useRef, type ReactNode } from 'react'
+import { lazy, Suspense, Component, useEffect, useRef, type ReactNode } from 'react'
 import type { SceneProps } from '../scene/common'
 import { paint } from '../album/draw'
 import { resources } from '../album/paper'
 import { W, H, hitTest } from '../album/model'
+
+const FlatGarden = lazy(() => import('../garden/FlatGarden'))
 
 export class BookBoundary extends Component<
   { children: ReactNode; fallback: ReactNode },
@@ -17,6 +19,8 @@ export class BookBoundary extends Component<
   }
 }
 export function FlatBook({
+  garden,
+  onGardenSettled,
   album,
   index,
   single,
@@ -32,6 +36,8 @@ export function FlatBook({
   const closed = index === -1
   useEffect(() => {
     let ignore = false
+    if (garden) return
+    onGardenSettled(false)
     const dest = move?.to ?? index
     const cover = dest === -1
     const pages = cover ? [album.cover] : album.pages.slice(dest, dest + (single ? 1 : 2))
@@ -74,7 +80,13 @@ export function FlatBook({
       ignore = true
       clearTimeout(timer)
     }
-  }, [album, index, single, highlight, onReady, onHit, onFinish, move, reduce])
+  }, [onGardenSettled, garden, album, index, single, highlight, onReady, onHit, onFinish, move, reduce])
+  if (garden)
+    return (
+      <Suspense fallback={null}>
+        <FlatGarden onSettled={onGardenSettled} />
+      </Suspense>
+    )
   return (
     <div
       className={'flat-book ' + (closed ? 'closed ' : '') + (move ? 'flipping' : '')}
