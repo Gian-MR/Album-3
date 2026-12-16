@@ -3,7 +3,7 @@ import type { RefObject } from 'react'
 export const WIDTH = 3.6,
   HEIGHT = 4.4
 export type View = { zoom: number; panX: number; panY: number; tiltX: number; tiltY: number }
-export const rest: View = { zoom: 1, panX: 0, panY: 0, tiltX: 0, tiltY: 0 }
+export const rest: View = { zoom: 0.8, panX: 0, panY: 0, tiltX: 0, tiltY: 0 }
 export type Motion = { from: number; to: number }
 export type SceneProps = {
   animalMode: boolean
