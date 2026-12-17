@@ -166,7 +166,10 @@ test('local photo and video survive reload and work in a separate published read
     await expect(button(guest, 'Memories')).toBeVisible()
     await button(guest, 'Page details').click()
     await guest.locator('.print-row').last().click()
-    await expect(guest.locator('video')).toBeVisible()
+    const video = guest.locator('video')
+    await expect(video).toBeVisible()
+    await expect(video).toHaveJSProperty('muted', true)
+    await expect(video).toHaveJSProperty('controls', true)
     await expect
       .poll(() => guest.locator('video').evaluate((v) => (v as HTMLVideoElement).readyState))
       .toBeGreaterThanOrEqual(2)

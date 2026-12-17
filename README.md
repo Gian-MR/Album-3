@@ -28,7 +28,7 @@ For a phone on a trusted local network, run `npm run dev -- --host` and open the
 
 Pull the ribbon or select **Open album**. Swipe or use the arrow buttons or arrow keys to turn pages. Tap a print to enlarge it. Pinch, scroll or use the zoom controls, then drag to pan. Select Rotate and drag to tilt the book. Reset returns it to reading distance. Select the page number to read the page details and access a list of its prints. The **Memories** gallery filters by date range, location, person, media type and search text. Choose a result to return to the matching print.
 
-A wide screen shows a spread. A phone in portrait shows one page. Reduced motion skips the entrance and turning animations. A 2D reader is available without WebGL 2. Videos retain their audio.
+A wide screen shows a spread. A phone in portrait shows one page. Reduced motion skips the entrance and turning animations. A 2D reader is available without WebGL 2. Videos start muted. Tap the speaker icon in the video controls to hear the audio.
 
 Tap **Keepsake** once to return to the cover, twice for animal visitors, or three times for **Vibe Mode**. In the garden, tap an animal, tap the grass to call nearby pets over, or brush through the flowers. Each single tap on **Keepsake** cycles the music from Golden Hour to Honeylight to off. The garden starts silent. Triple-tap again or press Escape to return to the same album view. The garden is still with reduced motion or without WebGL 2.
 

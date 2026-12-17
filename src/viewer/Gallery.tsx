@@ -205,6 +205,7 @@ export function MediaView({
               src={source(m.asset.src)}
               onError={() => setUnavailable(true)}
               controls
+              muted
               playsInline
               autoPlay
               poster={source(m.asset.preview)}
