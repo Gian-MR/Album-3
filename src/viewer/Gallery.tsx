@@ -6,7 +6,6 @@ import {
   ImageOff,
   Play,
   Search,
-  SlidersHorizontal,
   X,
 } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
@@ -58,7 +57,6 @@ type GalleryProps = {
   setFilters: (f: Filters) => void
 }
 export function Gallery({ all, onClose, onPick, filters, setFilters }: GalleryProps) {
-  const [more, show] = useState(false)
   const found = useMemo(() => matchMemories(all, filters), [all, filters])
   const active = Object.values(filters).some(Boolean)
   const field = (key: keyof Filters) => ({
@@ -92,10 +90,7 @@ export function Gallery({ all, onClose, onPick, filters, setFilters }: GalleryPr
             {...field('search')}
           />
         </div>
-        <button className="soft filter-toggle" aria-expanded={more} onClick={() => show(!more)}>
-          <SlidersHorizontal /> Filters
-        </button>
-        <div className={'filters ' + (more ? 'expanded' : '')}>
+        <div className="filters">
           <label>
             Person
             <select {...field('person')}>
@@ -106,8 +101,9 @@ export function Gallery({ all, onClose, onPick, filters, setFilters }: GalleryPr
               {all.some(together) && <option>Both</option>}
             </select>
           </label>
-          <label>
+          <label className="place-filter">
             Place
+            <span aria-hidden="true">{filters.place || 'Anywhere'}</span>
             <select {...field('place')}>
               <option value="">Anywhere</option>
               {values(all, 'place').map((p) => (

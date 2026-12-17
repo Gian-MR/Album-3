@@ -56,6 +56,36 @@ test.describe('portrait touchscreen', () => {
     hasTouch: true,
     reducedMotion: 'reduce',
   })
+  for (const width of [1180, 820]) {
+    test(`Memories filters fit and clear dates independently at ${width}px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: width === 1180 ? 688 : 1050 })
+      await page.goto('/')
+      await button(page, 'Memories').tap()
+      await expect(button(page, 'Filters')).toHaveCount(0)
+      const from = page.getByLabel('From', { exact: true })
+      const to = page.getByLabel('To', { exact: true })
+      const place = page.getByRole('combobox', { name: 'Place' })
+      await place.selectOption('Old San Juan')
+      await expect(page.locator('.place-filter span')).toHaveText('Old San Juan')
+      await from.fill('2025-06-16')
+      await to.fill('2025-06-17')
+      await expect(page.getByText('No matching memories')).toBeVisible()
+      const start = (await from.boundingBox())!
+      const end = (await to.boundingBox())!
+      expect(start.height).toBe((await place.boundingBox())!.height)
+      expect(end.height).toBe(start.height)
+      expect(start.x + start.width).toBeLessThan(end.x)
+      const row = (await page.locator('.filter-row').boundingBox())!
+      expect(end.x + end.width).toBeLessThanOrEqual(row.x + row.width + 1)
+      await from.fill('')
+      await expect(page.locator('button.memory').first()).toBeVisible()
+      await expect(to).toHaveValue('2025-06-17')
+      await expect(place).toHaveValue('Old San Juan')
+      await button(page, 'Clear filters').tap()
+      await expect(to).toHaveValue('')
+      await expect(place).toHaveValue('')
+    })
+  }
   test('page-by-page navigation, filters, edit and undo on a phone', async ({ page }) => {
     const errors: string[] = []
     page.on('pageerror', (e) => errors.push(e.message))
@@ -68,7 +98,7 @@ test.describe('portrait touchscreen', () => {
     await button(page, 'Next page').tap()
     await expect(page.locator('.pagination')).toHaveText('2 / 4')
     await button(page, 'Memories').tap()
-    await button(page, 'Filters').tap()
+    await expect(button(page, 'Filters')).toHaveCount(0)
     await page.locator('.filters select').first().selectOption('Both')
     await expect(page.locator('button.memory')).toHaveCount(3)
     await page.getByRole('searchbox').fill('with you every time')
