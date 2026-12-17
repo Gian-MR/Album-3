@@ -21,7 +21,7 @@ import { rest, type Motion, type SceneProps } from '../scene/common'
 import { Gallery, MediaView, PageDetails } from './Gallery'
 import { FlatBook, BookBoundary } from './FlatBook'
 import { useGestures } from './useGestures'
-import { ambience } from '../garden/sound'
+import { ambience, nextTrack, type Track } from '../garden/sound'
 import './viewer.css'
 
 const Book = lazy(() => import('../scene/Book'))
@@ -68,14 +68,16 @@ export function Viewer({ album, start = -1, onEdit, preview = false }: Props) {
   const [garden, setGarden] = useState(false)
   const [gardenSettled, setGardenSettled] = useState(false)
   const inGarden = garden || gardenSettled
-  const [sound, setSound] = useState(false)
+  const [track, setTrack] = useState<Track>('Off')
+  const next = nextTrack[track]
+  const musicLabel = `Music: ${track}. Tap to ${next === 'Off' ? 'turn music off' : 'play ' + next}.`
   const pendingAudio = useRef<AudioContext | null>(null)
   const stopSound = useRef<ReturnType<typeof ambience> | null>(null)
   useEffect(() => () => stopSound.current?.(), [])
   function toggleGarden() {
     stopSound.current?.()
     stopSound.current = null
-    setSound(false)
+    setTrack('Off')
     setGarden((v) => !v)
     showUI()
   }
@@ -146,7 +148,7 @@ export function Viewer({ album, start = -1, onEdit, preview = false }: Props) {
     }
     // Unlock audio during the user gesture on iOS. Stay silent until the
     // single tap is confirmed, as it might be the start of an exit.
-    if (garden && !sound && taps.current === 1 && typeof AudioContext !== 'undefined') {
+    if (garden && next !== 'Off' && taps.current === 1 && typeof AudioContext !== 'undefined') {
       const ctx = new AudioContext()
       pendingAudio.current = ctx
       // A rapid exit may close a suspended WebKit context before it wakes.
@@ -160,11 +162,9 @@ export function Viewer({ album, start = -1, onEdit, preview = false }: Props) {
       taps.current = 0
       if (garden) {
         if (count === 1 && typeof AudioContext !== 'undefined') {
-          if (sound) {
-            stopSound.current?.()
-            stopSound.current = null
-          } else if (pendingAudio.current) stopSound.current = ambience(pendingAudio.current)
-          setSound(!sound)
+          stopSound.current?.()
+          stopSound.current = next === 'Off' ? null : ambience(pendingAudio.current!, next)
+          setTrack(next)
         } else void pendingAudio.current?.close()
         pendingAudio.current = null
       } else if (count === 2) setAnimalMode((active) => !active)
@@ -315,17 +315,25 @@ export function Viewer({ album, start = -1, onEdit, preview = false }: Props) {
           className="brand"
           title={
             garden
-              ? 'Tap for garden sounds · Triple-tap or Esc to return'
+              ? musicLabel + ' Triple-tap or Esc to return'
               : 'Return to cover · Double-tap to toggle animals · Triple-tap for Vibe Mode'
           }
           style={{ touchAction: 'manipulation' }}
-          aria-pressed={garden ? sound : animalMode}
-          aria-label={garden ? 'Garden sounds · Triple-tap to return to album' : 'Return to cover'}
+          aria-pressed={garden ? track !== 'Off' : animalMode}
+          aria-label={
+            garden ? 'Keepsake. ' + musicLabel + ' Triple-tap to return to album' : 'Return to cover'
+          }
           disabled={!!move}
           onClick={activateBrand}
         >
           <BookHeart strokeWidth={1.5} />
-          Keepsake {sound && <Volume2 size={16} />}
+          Keepsake{' '}
+          {track !== 'Off' && (
+            <>
+              <Volume2 size={16} />
+              <span className="garden-track">{track}</span>
+            </>
+          )}
         </button>
         <div className="viewer-tools">
           {(!closed || onEdit) && (
@@ -357,7 +365,7 @@ export function Viewer({ album, start = -1, onEdit, preview = false }: Props) {
       </header>
       <div className="sr" aria-live="polite">
         {garden
-          ? 'Vibe Mode. Tap Keepsake for sound or triple-tap to return to the album.'
+          ? 'Vibe Mode. ' + musicLabel + ' Triple-tap to return to the album.'
           : (closed ? 'Album cover' : 'Page ' + (index + 1)) + ' ' + title}
       </div>
       {closed ? (

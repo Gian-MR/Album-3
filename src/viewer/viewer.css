@@ -649,7 +649,11 @@
   animation: sunlit 0.85s ease-out;
   opacity: 0.78;
 }
-.garden .brand svg:last-child {
+.garden-track {
+  font: 600 13px/1.2 DM, sans-serif;
+  letter-spacing: normal;
+}
+.garden .brand svg + svg {
   width: 17px;
   height: 17px;
 }
