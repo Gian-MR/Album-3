@@ -694,6 +694,32 @@
 .garden .brand {
   animation: sunlit 0.85s ease-out;
   opacity: 0.78;
+  transition: color 1s, text-shadow 1s, opacity 1s;
+}
+.garden.night .brand {
+  color: #fff5dc;
+  opacity: 1;
+  text-shadow: 0 1px 4px #101630, 0 0 14px #ffeba540;
+}
+.garden .return-album {
+  background: #fff6df40;
+  box-shadow: inset 0 0 0 1px #fff9e636;
+  color: #412d25;
+  transition: background 250ms, color 1s;
+}
+.garden.night .return-album {
+  background: #c7d9ff12;
+  box-shadow: inset 0 0 0 1px #dae5ff24;
+  color: #f4f1e8;
+}
+@media (hover: hover) {
+  .garden button.return-album:not(:disabled):hover {
+    background: #fff6df70;
+    transform: none;
+  }
+  .garden.night button.return-album:not(:disabled):hover {
+    background: #c7d9ff30;
+  }
 }
 .garden-track {
   font:

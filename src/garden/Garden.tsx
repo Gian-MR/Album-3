@@ -173,6 +173,7 @@ type Props = {
   active: boolean
   reduce: boolean
   progress: RefObject<number>
+  onNightChange: (night: boolean) => void
   onSettled: (visible: boolean) => void
 }
 export default function Garden(props: Props) {
@@ -194,6 +195,7 @@ function Meadow({
   reduce,
   progress,
   onSettled,
+  onNightChange,
   data,
 }: Props & { data: Float32Array[][] }) {
   const { width, height } = useThree((s) => s.size)
@@ -289,6 +291,8 @@ function Meadow({
     }
   }, [world, gl, active, reduce])
   const daySeconds = useRef(0)
+  const nightHeader = useRef(false)
+  useEffect(() => () => onNightChange(false), [onNightChange])
   const labels = useRef<ReturnType<typeof petNames> | null>(null)
   useEffect(() => {
     if (!world || !active) return
@@ -311,6 +315,11 @@ function Meadow({
     const darkness = (1 - Math.cos(phase)) / 2
     const night = ease((darkness - 0.47) / 0.42)
     const dusk = Math.sin(Math.PI * darkness) ** 3 * (1 - night)
+    const darkSky = night >= 0.48
+    if (darkSky !== nightHeader.current) {
+      nightHeader.current = darkSky
+      onNightChange(darkSky)
+    }
     world.shared.night.value = night
     world.shared.dusk.value = dusk
     world.shared.light.value.set(

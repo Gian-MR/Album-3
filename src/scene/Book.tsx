@@ -229,6 +229,7 @@ function Scene(props: SceneProps & { onResolution: (dpr: number) => void }) {
             active={props.garden}
             reduce={reduce}
             progress={gardenProgress}
+            onNightChange={props.onNightChange}
             onSettled={props.onGardenSettled}
           />
         </Suspense>

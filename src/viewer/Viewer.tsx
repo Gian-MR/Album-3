@@ -73,6 +73,7 @@ export function Viewer({ album, start = -1, onEdit, preview = false }: Props) {
   const [quiet, setQuiet] = useState(false)
   const [animalMode, setAnimalMode] = useState(false)
   const [garden, setGarden] = useState(false)
+  const [night, setNight] = useState(false)
   const [gardenSettled, setGardenSettled] = useState(false)
   const inGarden = garden || gardenSettled
   const [track, setTrack] = useState<Track>('Off')
@@ -265,6 +266,7 @@ export function Viewer({ album, start = -1, onEdit, preview = false }: Props) {
   const props: SceneProps = {
     garden,
     gardenSettled,
+    onNightChange: setNight,
     onGardenSettled: setGardenSettled,
     animalMode,
     album: book,
@@ -311,6 +313,7 @@ export function Viewer({ album, start = -1, onEdit, preview = false }: Props) {
         'viewer ' +
         (mobile ? 'mobile ' : '') +
         (inGarden ? 'garden ' : '') +
+        (inGarden && night ? 'night ' : '') +
         (closed ? 'is-closed ' : '') +
         (idleClass ? 'quiet ' : '') +
         (move ? 'moving ' : '') +

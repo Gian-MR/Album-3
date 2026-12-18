@@ -9,6 +9,7 @@ export type TurnPreview = Motion & { progress: RefObject<number> }
 export type SceneProps = {
   garden: boolean
   gardenSettled: boolean
+  onNightChange: (night: boolean) => void
   onGardenSettled: (visible: boolean) => void
   animalMode: boolean
   album: Album
