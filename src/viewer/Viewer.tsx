@@ -48,7 +48,7 @@ function has3D() {
 type Props = { album: Album; start?: number; onEdit?: (index: number) => void; preview?: boolean }
 export function Viewer({ album, start = -1, onEdit, preview = false }: Props) {
   const single = useMatch('(max-width: 720px), (max-aspect-ratio: 1/1)')
-  const mobile = useMatch('(max-width: 720px), (max-height: 500px) and (pointer: coarse)')
+  const mobile = useMatch('(max-width: 720px), (pointer: coarse)')
   const reduce = useMatch('(prefers-reduced-motion: reduce)')
   const [gpu, setGpu] = useState(has3D)
   const [ready, setReady] = useState(false)
