@@ -1,3 +1,4 @@
+import { petNames } from './petNames'
 import { useEffect, useRef } from 'react'
 import { loadFlower } from '../flowers/load'
 import { landscape } from './landscape'
@@ -9,6 +10,7 @@ export default function FlatGarden({ onSettled }: { onSettled: (visible: boolean
   const ref = useRef<HTMLCanvasElement>(null)
   useEffect(() => {
     const canvas = ref.current!
+    let names: ReturnType<typeof petNames> | undefined
     let alive = true
     const observer = new ResizeObserver(() => void paint())
     async function paint() {
@@ -18,7 +20,12 @@ export default function FlatGarden({ onSettled }: { onSettled: (visible: boolean
         h = canvas.clientHeight
       if (!w || !h) return
       const sky = landscape(w, h),
-        { plants, animals } = layout(w, h)
+        life = layout(w, h)
+      const { plants, animals } = life
+      // The flat projection draws the standing pose.
+      for (const animal of animals) animal.rest = 0
+      names?.dispose()
+      names = petNames(canvas, life)
       canvas.width = sky.width
       canvas.height = sky.height
       const c = canvas.getContext('2d')!
@@ -76,6 +83,7 @@ export default function FlatGarden({ onSettled }: { onSettled: (visible: boolean
     observer.observe(canvas)
     return () => {
       alive = false
+      names?.dispose()
       observer.disconnect()
     }
   }, [onSettled])

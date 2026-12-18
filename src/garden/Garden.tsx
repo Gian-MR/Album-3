@@ -1,4 +1,5 @@
-import { useEffect, useLayoutEffect, useState, useMemo, type RefObject } from 'react'
+import { petNames } from './petNames'
+import { useRef, useEffect, useLayoutEffect, useState, useMemo, type RefObject } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import * as T from 'three'
 import { vertex } from '../animals/Animals'
@@ -33,7 +34,11 @@ const spriteFragment = `
 varying vec2 tex;
 uniform sampler2D atlas;
 uniform float opacity;
-void main(){gl_FragColor=texture2D(atlas,tex)*opacity;}`
+uniform vec3 light;
+void main(){
+ vec4 c=texture2D(atlas,tex);
+ gl_FragColor=vec4(c.rgb*mix(vec3(1.),light,.63),c.a)*opacity;
+}`
 const shade = `
 uniform vec2 floorPos,scale;
 varying vec2 tex;
@@ -69,6 +74,7 @@ function createGarden(
       small = bird || a.model === 'bee'
     const u = {
       atlas: { value: map },
+      light: shared.light,
       origin: { value: new T.Vector2() },
       floorPos: { value: new T.Vector2() },
       scale: { value: new T.Vector2((2 * a.s) / w, (2 * a.s) / h) },
@@ -137,6 +143,7 @@ function createGarden(
   let time = 0
   return {
     group,
+    life,
     shared,
     tap: (x: number, y: number) => life.tap(x, y, time),
     frame(dt: number, p: number, limit: number) {
@@ -281,14 +288,39 @@ function Meadow({
       leave()
     }
   }, [world, gl, active, reduce])
+  const daySeconds = useRef(0)
+  const labels = useRef<ReturnType<typeof petNames> | null>(null)
+  useEffect(() => {
+    if (!world || !active) return
+    const names = petNames(gl.domElement, world.life)
+    labels.current = names
+    return () => {
+      names.dispose()
+      labels.current = null
+    }
+  }, [world, gl, active])
   useFrame((_, dt) => {
     if (!world) return
     const previous = progress.current
     progress.current = reduce
       ? Number(active)
       : T.MathUtils.clamp(progress.current + Math.min(dt, 0.5) * (active ? 1 / 3 : -1 / 1.65), 0, 1)
+    // Keep the twelve-minute cycle independent of animation cadence and viewport changes.
+    if (!reduce && active) daySeconds.current += dt
+    const phase = reduce ? 0 : (daySeconds.current * Math.PI) / 360
+    const darkness = (1 - Math.cos(phase)) / 2
+    const night = ease((darkness - 0.47) / 0.42)
+    const dusk = Math.sin(Math.PI * darkness) ** 3 * (1 - night)
+    world.shared.night.value = night
+    world.shared.dusk.value = dusk
+    world.shared.light.value.set(
+      1 - 0.78 * night,
+      1 - 0.27 * dusk - 0.67 * night,
+      1 - 0.41 * dusk - 0.36 * night,
+    )
     world.shared.dpr.value = gl.getPixelRatio()
     world.frame(reduce ? 0 : Math.min(dt, 0.08), progress.current, [800, 2000, 4000][quality])
+    labels.current?.update()
     if (previous !== progress.current && progress.current === Number(active)) onSettled(active)
   }, -2)
   return world ? <primitive object={world.group} dispose={null} /> : null

@@ -30,7 +30,7 @@ Pull the ribbon or select **Open album**. Swipe or use the arrow buttons or arro
 
 A wide screen shows a spread. A phone in portrait shows one page. Reduced motion skips the entrance and turning animations. A 2D reader is available without WebGL 2. Videos start muted. Tap the speaker icon in the video controls to hear the audio.
 
-Tap **Keepsake** once to return to the cover, twice for animal visitors, or three times for **Vibe Mode**. In the garden, tap an animal, tap the grass to call nearby pets over, or brush through the flowers. Each single tap on **Keepsake** cycles the music from Golden Hour to Honeylight to off. The garden starts silent. Triple-tap again or press Escape to return to the same album view. The garden is still with reduced motion or without WebGL 2.
+Tap **Keepsake** once to return to the cover, twice for animal visitors, or three times for **Our Garden**. The pressed sunflower and the invitation at the end of the book also open the garden. A full day and night lasts 12 minutes. In the garden, tap an animal, tap the grass to call nearby pets over, or brush through the flowers. Each single tap on **Keepsake** cycles the music from Golden Hour to Honeylight to off. The garden starts silent. Select **Back to album**, triple-tap again or press Escape to return to the same album view. The garden is still with reduced motion or without WebGL 2.
 
 ## Share a read-only website
 

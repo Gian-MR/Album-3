@@ -12,17 +12,37 @@ void main(){
 }`
 const skyFragment = `
 uniform sampler2D sky;
-uniform float fade,time;
+uniform float fade,night,dusk;
+uniform vec2 screen;
+uniform vec3 light;
 varying vec2 tex;
 void main(){
  vec3 c=texture2D(sky,tex).rgb;
- float gold=.5-.5*cos(time*.033);
- c=mix(c,c*vec3(1.07,.91,.78)+vec3(.04,.008,.012),gold);
+ float y=1.-tex.y;
+ c=c*light+vec3(.12,.035,.014)*dusk;
+ c+=night*vec3(.025,.055,.15);
+ if(y<.4){
+   float skyMask=1.-smoothstep(.19,.39,y);
+   c+=vec3(.13,.026,.064)*dusk*skyMask;
+   if(night>0.){
+     vec3 skyColor=mix(vec3(.022,.045,.15),vec3(.22,.27,.48),y*2.5);
+     vec2 cell=tex*screen/39.;
+     vec2 seed=fract(sin(vec2(dot(floor(cell),vec2(13.2,75.3)),dot(floor(cell),vec2(92.3,17.2))))*4731.);
+     float star=length(fract(cell)-(.1+.8*seed))*39.;
+     skyColor+=vec3(.93,.88,.72)*(1.-smoothstep(.2,1.45,star))*seed.x*(1.-smoothstep(.14,.22,y));
+     float radius=min(screen.x*1.35,screen.y)*.04;
+     float moon=length((tex-vec2(.68,.855))*screen)/radius;
+     skyColor+=vec3(.26,.32,.46)*exp(-moon*.87);
+     skyColor=mix(skyColor,vec3(.99,.96,.83),1.-smoothstep(.96,1.,moon));
+     c=mix(c,skyColor,night*skyMask);
+   }
+ }
  gl_FragColor=vec4(c,fade);
 }`
 const wind = `
 uniform vec2 screen,cursor;
-uniform float time,dpr,progress;
+uniform float time,dpr,progress,night;
+uniform vec3 light;
 varying vec4 vC;
 vec4 project(vec2 xy){return vec4(xy/screen*vec2(2.,-2.)+vec2(-1.,1.),0.,1.);}
 float breeze(vec2 xy){
@@ -49,7 +69,7 @@ void main(){
  vec2 xy=vec2(p.x+p.y*sway,-p.y+p.x*sway*.56);
  gl_Position=project(plant.xy+xy*plant.z*(.52+.48*b));
  tex=vec2((uv.x+variant)/3.,uv.y);
- vC=vec4(vec3(1.04,.96,.89)+.09*cos(plant.x),bloom);
+ vC=vec4((vec3(1.04,.96,.89)+.09*cos(plant.x))*light,bloom);
 }`
 const flowerFragment = `
 uniform sampler2D atlas;
@@ -67,7 +87,7 @@ void main(){
  vec2 p=position.xy;
  p.x+=position.z*breeze(p)*2.3;
  gl_Position=project(p);
- vC=vec4(dye,.77*smoothstep(.22,.54,progress));
+ vC=vec4(dye*light,.77*smoothstep(.22,.54,progress));
 }`
 const pollenVertex =
   wind +
@@ -76,9 +96,9 @@ attribute float seed;
 void main(){
  float a=time*(.36+.23*seed)+seed*51.;
  vec2 xy=fract(position.xy+vec2(time*.009+sin(a)*.036,-time*(.006+.013*seed)+cos(a)*.026));
- float glow=pow(.5-.5*cos(time*.033),6.)*pow(.5+.5*cos(a*3.),4.);
+ float glow=night*pow(.5+.5*cos(a*3.),5.)*smoothstep(.21,.5,xy.y);
  gl_Position=project(xy*screen);
- gl_PointSize=dpr*(position.z+glow*10.);
+ gl_PointSize=dpr*(position.z+glow*5.);
  vC=vec4(position.z>4.?vec3(1.,.7,.61):vec3(1.,.96,.66),(.46+.26*sin(a)+glow)*smoothstep(.55,1.,progress));
 }`
 const pollenFragment = `
@@ -105,6 +125,9 @@ export function field(
   sky.minFilter = T.LinearFilter
   const shared = {
     time: { value: 0 },
+    light: { value: new T.Vector3(1, 1, 1) },
+    dusk: { value: 0 },
+    night: { value: 0 },
     progress: { value: 0 },
     fade: { value: 0 },
     screen: { value: new T.Vector2(w, h) },

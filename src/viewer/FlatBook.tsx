@@ -2,6 +2,7 @@ import { lazy, Suspense, Component, useEffect, useRef, type ReactNode } from 're
 import type { SceneProps, View } from '../scene/common'
 import { paint } from '../album/draw'
 import { resources } from '../album/paper'
+import { gardenInvitation } from '../album/invitation'
 import { W, H, hitTest } from '../album/model'
 
 const FlatGarden = lazy(() => import('../garden/FlatGarden'))
@@ -75,6 +76,7 @@ export function FlatBook({
             onHit('cover')
             return
           }
+          if (p === gardenInvitation) return onHit(gardenInvitation.id)
           const item = hitTest(
             p.items.filter((i) => i.kind === 'photo' && i.asset),
             (W * e.offsetX) / c.clientWidth,

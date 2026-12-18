@@ -7,10 +7,11 @@ import leather from '../assets/leather.webp'
 import gypsophila from '../assets/gypsophila.webp'
 import lavender from '../assets/lavender.webp'
 import cosmos from '../assets/cosmos.webp'
+import sunflower from '../assets/sunflower.webp'
 import fern from '../assets/fern.webp'
 
 const materials = { kraft, ivory, linen, leather }
-export const plants = { gypsophila, lavender, cosmos, fern }
+export const plants = { sunflower, gypsophila, lavender, cosmos, fern }
 export type Ctx = CanvasRenderingContext2D
 const images = new Map<string, Promise<HTMLImageElement | undefined>>()
 function image(path: string) {

@@ -71,6 +71,47 @@ function pet(kind: 'honey' | 'patch' | 'rabbit') {
   )
   return finish()
 }
+function bostonTerrier() {
+  const { oval, dot, rand, finish } = pen()
+  const fur = 0x282328,
+    white = 0xfff6e5,
+    ink = 0x110e13
+  oval(0, [-0.09, 0.78, 0], [0.74, 0.45, 0.36], 3800, fur, 0.03)
+  oval(2, [-0.86, 0.85, 0], [0.16, 0.086, 0.09], 360, fur)
+  // Keyso's white bib runs under his front legs and along the belly.
+  oval(0, [-0.04, 0.485, 0.17], [0.59, 0.165, 0.21], 1550, white, 0.018)
+  oval(0, [0.49, 0.79, 0.15], [0.26, 0.48, 0.31], 1800, white, 0.025)
+  for (let i = 0; i < 4; i++) {
+    const x = i % 2 ? 0.48 : -0.48
+    const z = i < 2 ? -0.2 : 0.18
+    oval(3 + i, [x, 0.5, z], [0.16, 0.42, 0.14], 960, fur, 0.025)
+    oval(3 + i, [x + 0.04, 0.14, z], [0.17, 0.15, 0.13], 600, white)
+  }
+  oval(1, [0.63, 1.28, 0.1], [0.47, 0.43, 0.38], 3900, fur, 0.026)
+  oval(1, [0.68, 1.45, 0.47], [0.086, 0.25, 0.03], 750, white)
+  for (const side of [-1, 1]) {
+    // One ear folds over halfway up.
+    for (let i = 0; i < 1400; i++) {
+      const t = rand()
+      const u = 2 * rand() - 1
+      const fold = side < 0 ? Math.max(0, t - 0.48) : 0
+      const x = 0.63 + side * (0.27 + 0.17 * t + fold * 0.2) + u * 0.155 * Math.sqrt(1 - t)
+      dot(
+        [x, 1.53 + 0.52 * t - 0.81 * fold, 0.2],
+        Math.abs(u) < 0.51 && t < 0.86 && !fold ? 0x694347 : fur,
+        1,
+      )
+    }
+    const eye = 0.68 + side * 0.218
+    oval(1, [eye, 1.32, 0.48], [0.099, 0.106, 0.02], 350, 0x96654a)
+    oval(1, [eye, 1.33, 0.5], [0.081, 0.091, 0.02], 300, ink)
+    oval(1, [eye - 0.026, 1.36, 0.53], [0.027, 0.027, 0.01], 70, white)
+    oval(1, [0.69 + side * 0.125, 1.12, 0.49], [0.18, 0.145, 0.08], 810, white)
+  }
+  oval(1, [0.69, 1.19, 0.6], [0.134, 0.098, 0.04], 480, ink)
+  return finish()
+}
+
 function small(bird: boolean) {
   const { oval, line, dot, rand, finish } = pen()
   const dark = 0x322633
@@ -106,6 +147,8 @@ function small(bird: boolean) {
   return finish()
 }
 export const models = {
+  tuxedo: () => cat('tuxedo'),
+  keyso: bostonTerrier,
   black: () => cat('black'),
   orange: () => cat('orange'),
   white: () => cat('white'),

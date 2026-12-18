@@ -3,6 +3,7 @@ import { type ThreeEvent } from '@react-three/fiber'
 import { useMemo, useRef, type RefObject } from 'react'
 import * as T from 'three'
 import { WIDTH as W, HEIGHT as H } from './common'
+import { gardenInvitation } from '../album/invitation'
 import { type Page, W as PX, H as PY, hitTest } from '../album/model'
 
 type Side = { page?: Page; map?: T.Texture }
@@ -29,6 +30,7 @@ export function Leaf({ page, map, side, onHit, cover }: Props) {
       onHit('cover')
       return
     }
+    if (page === gardenInvitation) return onHit(gardenInvitation.id)
     const item = hitTest(
       page.items.filter((i) => i.kind === 'photo' && i.asset),
       e.uv.x * PX,

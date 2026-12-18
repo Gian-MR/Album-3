@@ -24,6 +24,7 @@ export const fonts = {
   DM: 'Sans',
 }
 export const decorations = {
+  sunflower: 'Pressed sunflower',
   cosmos: 'Cosmos',
   fern: 'Fern',
   gypsophila: 'Baby’s breath',

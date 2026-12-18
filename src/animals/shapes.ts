@@ -78,13 +78,14 @@ export function pen(coat?: Coat, shadow = 0, glint = 0xffedc6) {
   }
   return { rand, dot, line, oval, finish }
 }
-export function cat(coat: Coat) {
+export function cat(coat: Coat | 'tuxedo') {
   const [fur, shadow, glint, muzzle, iris] = {
+    tuxedo: [0x25232d, 0x171223, 0x9994a0, 0xfff7ea, 0xd0b575],
     black: [0x353043, 0x171223, 0xa49bb7, 0x696077, 0xf5cf68],
     orange: [0xf19a43, 0xa84c24, 0xffdea5, 0xffe4bc, 0x92bf81],
     white: [0xfffaf4, 0xc3abb1, 0xfffefa, 0xf4e3db, 0x62bad2],
   }[coat]
-  const { dot, line, oval, rand, finish } = pen(coat, shadow, glint)
+  const { dot, line, oval, rand, finish } = pen(coat === 'tuxedo' ? 'black' : coat, shadow, glint)
   oval(0, [-0.07, 0.82, 0], [0.83, 0.38, 0.34], 4200, fur, 0.06, 17)
   oval(0, [0.48, 0.91, 0.02], [0.34, 0.4, 0.33], 1450, fur, 0.055)
   for (let i = 0; i < 4; i++) {
@@ -92,8 +93,16 @@ export function cat(coat: Coat) {
       z = i < 2 ? -0.19 : 0.18
     oval(3 + i, [x, 0.65, z], [i % 2 === 0 ? 0.25 : 0.17, 0.4, 0.155], 820, fur, 0.035)
     oval(3 + i, [x, 0.32, z], [0.099, 0.27, 0.095], 460, fur, 0.025)
-    oval(3 + i, [x + 0.05, 0.085, z], [0.152, 0.082, 0.117], 440, coat === 'orange' ? muzzle : fur, 0.02)
+    oval(
+      3 + i,
+      [x + 0.05, 0.085, z],
+      [0.152, 0.082, 0.117],
+      440,
+      coat === 'orange' || coat === 'tuxedo' ? muzzle : fur,
+      0.02,
+    )
   }
+  if (coat === 'tuxedo') oval(0, [0.63, 0.86, 0.31], [0.19, 0.31, 0.09], 980, muzzle, 0.025)
   // Curved tail, tapered and curled at the tip.
   for (let i = 0; i < 2400; i++) {
     const t = rand(),
@@ -111,6 +120,7 @@ export function cat(coat: Coat) {
       line(p, [p[0] + nx * s * 0.35, p[1] + ny * s * 0.35 + 0.016, p[2] * 1.32], c, 2, 1.15, 0.66)
   }
   oval(1, [0.69, 1.27, 0.09], [0.394, 0.36, 0.377], 2850, fur, 0.044, 12)
+  if (coat === 'tuxedo') oval(1, [0.754, 1.35, 0.46], [0.047, 0.181, 0.02], 410, muzzle)
   for (const side of [-1, 1]) {
     for (let i = 0; i < 600; i++) {
       const v = rand(),
@@ -141,7 +151,7 @@ export function cat(coat: Coat) {
       )
     }
   }
-  oval(1, [0.78, 1.176, 0.493], [0.044, 0.031, 0.019], 110, 0xd67181)
+  oval(1, [0.78, 1.176, 0.493], [0.044, 0.031, 0.019], 110, coat === 'tuxedo' ? shadow : 0xd67181)
   // Ground the paws with a soft scatter of translucent points.
   for (let i = 0; i < 1350; i++) {
     const u = rand() * 2 - 1,

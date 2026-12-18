@@ -39,10 +39,13 @@ export function layout(w: number, h: number) {
   plants.sort((a, b) => a.y - b.y)
   const sunflowers = plants.filter((p) => !p.lily)
   function resident(model: Model, x: number, y: number, s: number) {
-    const land = ['white', 'orange', 'black', 'honey', 'patch', 'rabbit'].includes(model)
-    const dog = model === 'patch' || model === 'honey'
+    const land = ['white', 'orange', 'black', 'honey', 'patch', 'rabbit', 'tuxedo', 'keyso'].includes(
+      model,
+    )
+    const dog = model === 'keyso' || model === 'patch' || model === 'honey'
     return {
       model,
+      name: model === 'keyso' ? 'Keyso' : model === 'tuxedo' ? 'Maiky' : '',
       land,
       dog,
       x: w * x,
@@ -69,6 +72,10 @@ export function layout(w: number, h: number) {
     resident('rabbit', 0.68, 0.896, 39),
   ]
   if (!compact) pets.push(resident('white', 0.76, 0.55, 30), resident('patch', 0.44, 0.537, 31))
+  pets.push(
+    resident('tuxedo', compact ? 0.43 : 0.39, compact ? 0.57 : 0.665, 41),
+    resident('keyso', compact ? 0.77 : 0.54, compact ? 0.565 : 0.845, 45),
+  )
   const previous = pets.map(({ x, y }) => ({ x, y, turnTime: 0 }))
   const birds = Array.from({ length: compact ? 1 : 2 }, (_, i) =>
     resident('bird', 0.34 + i * 0.3, 0.59 + i * 0.22, 18 + r() * 7),
@@ -83,7 +90,25 @@ export function layout(w: number, h: number) {
     )
   })
   const animals = [...pets, ...birds, ...flying]
+  const named = pets.filter((pet) => pet.name)
+  function petAt(x: number, y: number) {
+    let hit
+    for (const pet of named) {
+      const dx = ((x - pet.x) * pet.facing) / pet.s
+      const dy = (pet.y - y) / pet.s - pet.hop
+      const head = dx > 0.14 && dx < 1.2 && dy > 0.8 - 0.68 * pet.rest && dy < 2.1 - 0.68 * pet.rest
+      const body = Math.abs(dx) < 0.93 && dy > -0.05 && dy < 1.28 - 0.44 * pet.rest
+      const tail = pet.model === 'tuxedo' && dx > -1.55 && dx < -0.85 && dy > 0.4 && dy < 2.1 - pet.rest
+      if ((head || body || tail) && (!hit || pet.y > hit.y)) hit = pet
+    }
+    return hit
+  }
   function tap(x: number, y: number, time: number) {
+    const pet = petAt(x, y)
+    if (pet) {
+      pet.reaction = time + 2
+      return
+    }
     let best = Infinity,
       hit
     for (const a of animals) {
@@ -126,7 +151,7 @@ export function layout(w: number, h: number) {
       const sleep = rest * (1 - leap) * (1 - alert) * (1 - playing) * (a.goal ? 0 : 1)
       a.rest += (sleep - a.rest) * (dt ? 1 - Math.exp(-2 * dt) : 1)
       a.focus = leap + alert - a.rest * 0.95 - (a.dog || bunny ? 0.75 * max(0, sin(clock * 2)) : 0)
-      const loop = meadowTime * 1.35 + (a.model === 'honey' ? 0 : -0.81)
+      const loop = meadowTime * 1.35 + (a.model === 'honey' ? 0 : a.model === 'keyso' ? 0.81 : -0.81)
       const walkClock = bunny ? clock : 2 * clock - a.seed
       const tx =
         a.goal?.x ??
@@ -238,6 +263,6 @@ export function layout(w: number, h: number) {
     })
   }
   advance(0, 0)
-  return { animals, plants, advance, tap, size, compact }
+  return { animals, plants, advance, tap, petAt, size, compact }
 }
 export type Life = ReturnType<typeof layout>

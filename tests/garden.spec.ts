@@ -29,7 +29,7 @@ for (const touch of [false, true]) {
         for (let i = 0; i < 3; i++) await page.touchscreen.tap(box.x + 20, box.y + 10)
       }
       await triple()
-      await expect(stage).toHaveAttribute('aria-label', 'Secret garden')
+      await expect(stage).toHaveAttribute('aria-label', 'Our Garden')
       await expect(page.locator('.reader-bottom')).toBeHidden()
       await expect(brand).toBeVisible()
       await page.keyboard.press('End')
@@ -50,7 +50,7 @@ for (const touch of [false, true]) {
       await expect(brand).toHaveAttribute('aria-pressed', 'true')
       await expect(stage).toHaveAttribute('data-page', '1')
       await triple()
-      await expect(stage).toHaveAttribute('aria-label', 'Secret garden')
+      await expect(stage).toHaveAttribute('aria-label', 'Our Garden')
       await page.keyboard.press('Escape')
       await expect(page.locator('.reader-bottom')).toBeVisible()
       await expect(stage).toHaveClass(/magnified/)

@@ -22,6 +22,8 @@ import { Gallery, MediaView, PageDetails } from './Gallery'
 import { FlatBook, BookBoundary } from './FlatBook'
 import { useGestures } from './useGestures'
 import { ambience, nextTrack, type Track } from '../garden/sound'
+import sunflower from '../assets/sunflower.webp'
+import { gardenInvitation, gardenNote } from '../album/invitation'
 import './viewer.css'
 
 const Book = lazy(() => import('../scene/Book'))
@@ -48,6 +50,11 @@ function has3D() {
 type Props = { album: Album; start?: number; onEdit?: (index: number) => void; preview?: boolean }
 export function Viewer({ album, start = -1, onEdit, preview = false }: Props) {
   const single = useMatch('(max-width: 720px), (max-aspect-ratio: 1/1)')
+  const book = useMemo(() => {
+    const spread = !single && album.pages.length % 2 === 0
+    const ending = spread ? [gardenNote, gardenInvitation] : [gardenInvitation]
+    return { ...album, pages: [...album.pages, ...ending] }
+  }, [single, album])
   const mobile = useMatch('(max-width: 720px), (pointer: coarse)')
   const reduce = useMatch('(prefers-reduced-motion: reduce)')
   const [gpu, setGpu] = useState(has3D)
@@ -89,7 +96,8 @@ export function Viewer({ album, start = -1, onEdit, preview = false }: Props) {
   const closed = index === -1
   const all = useMemo(() => memories(album), [album])
   const visible = album.pages.slice(Math.max(0, index), Math.max(0, index) + (single ? 1 : 2))
-  const last = index + visible.length >= album.pages.length
+  const ending = index === album.pages.length
+  const last = index + (single ? 1 : 2) >= book.pages.length
   const overlay = gallery || media || details
   const showUI = useCallback(() => {
     setQuiet(false)
@@ -177,7 +185,7 @@ export function Viewer({ album, start = -1, onEdit, preview = false }: Props) {
     setTool('pan')
   }
   function go(n: number, id = '', swipe?: Motion['swipe']) {
-    if (inGarden || move || n < -1 || n >= album.pages.length) return
+    if (inGarden || move || n < -1 || n >= book.pages.length) return
     setIntro(false)
     reset()
     showUI()
@@ -210,7 +218,7 @@ export function Viewer({ album, start = -1, onEdit, preview = false }: Props) {
     tool: mobile ? 'pan' : tool,
     open: () => go(0),
     step,
-    onSelect: setMedia,
+    onSelect: (id) => (id === gardenInvitation.id ? toggleGarden() : setMedia(id)),
   })
   useEffect(() => {
     function key(e: KeyboardEvent) {
@@ -238,7 +246,7 @@ export function Viewer({ album, start = -1, onEdit, preview = false }: Props) {
           go(-1)
           break
         case 'End':
-          go(album.pages.length - 1)
+          go(album.pages.length)
           break
         case 'Escape':
           reset()
@@ -260,7 +268,7 @@ export function Viewer({ album, start = -1, onEdit, preview = false }: Props) {
     gardenSettled,
     onGardenSettled: setGardenSettled,
     animalMode,
-    album,
+    album: book,
     index,
     intro,
     paused: Boolean(overlay),
@@ -319,7 +327,7 @@ export function Viewer({ album, start = -1, onEdit, preview = false }: Props) {
         className={'stage ' + (mobile ? 'pan' : tool) + (view.zoom > 1 ? ' magnified' : '')}
         {...handlers}
         aria-busy={garden !== gardenSettled}
-        aria-label={inGarden ? 'Secret garden' : 'Album'}
+        aria-label={inGarden ? 'Our Garden' : 'Album'}
         data-renderer={gpu ? '3d' : 'flat'}
         data-page={index + 1}
       >
@@ -339,7 +347,7 @@ export function Viewer({ album, start = -1, onEdit, preview = false }: Props) {
           title={
             garden
               ? musicLabel + ' Triple-tap or Esc to return'
-              : 'Return to cover · Double-tap to toggle animals · Triple-tap for Vibe Mode'
+              : 'Return to cover · Double-tap to toggle animals · Triple-tap for Our Garden'
           }
           style={{ touchAction: 'manipulation' }}
           aria-pressed={garden ? track !== 'Off' : animalMode}
@@ -358,13 +366,34 @@ export function Viewer({ album, start = -1, onEdit, preview = false }: Props) {
             </>
           )}
         </button>
+        {inGarden && (
+          <button
+            className="porcelain return-album"
+            aria-label="Back to album"
+            disabled={!garden}
+            onClick={toggleGarden}
+          >
+            <BookOpen />
+            <span>Back to album</span>
+          </button>
+        )}
         <div className="viewer-tools">
+          <button
+            className="pressed-sunflower"
+            disabled={!!move || !ready}
+            onClick={toggleGarden}
+            aria-label="Our Garden"
+            title="Our Garden"
+          >
+            <img src={sunflower} alt="" draggable={false} />
+            <span>Our Garden</span>
+          </button>
           {(closed ? onEdit : !mobile) && memoriesButton}
           {onEdit && (
             <button
               className="porcelain"
               disabled={!!move}
-              onClick={() => onEdit(index)}
+              onClick={() => onEdit(Math.min(index, album.pages.length - 1))}
               aria-label={preview ? 'Back to editor' : 'Edit album'}
             >
               {preview ? <X /> : <PencilLine />}
@@ -375,8 +404,10 @@ export function Viewer({ album, start = -1, onEdit, preview = false }: Props) {
       </header>
       <div className="sr" aria-live="polite">
         {garden
-          ? 'Vibe Mode. ' + musicLabel + ' Triple-tap to return to the album.'
-          : (closed ? 'Album cover' : 'Page ' + (index + 1)) + ' ' + title}
+          ? 'Our Garden. ' + musicLabel + ' Triple-tap to return to the album.'
+          : ending
+            ? gardenInvitation.notes
+            : (closed ? 'Album cover' : 'Page ' + (index + 1)) + ' ' + title}
       </div>
       {closed ? (
         <div className="unwrap controls" inert={intro || !!move}>
@@ -413,12 +444,18 @@ export function Viewer({ album, start = -1, onEdit, preview = false }: Props) {
             </button>
             <button
               className="pagination"
-              onClick={() => setDetails(true)}
+              onClick={() => (ending ? toggleGarden() : setDetails(true))}
               disabled={!!move}
-              aria-label="Read page notes"
+              aria-label={ending ? 'Visit Our Garden' : 'Read page notes'}
             >
-              {index + 1}
-              {visible.length === 2 ? '–' + (index + 2) : ''} <span> / {album.pages.length}</span>
+              {ending ? (
+                'Garden'
+              ) : (
+                <>
+                  {index + 1}
+                  {visible.length === 2 ? '–' + (index + 2) : ''} <span> / {album.pages.length}</span>
+                </>
+              )}
             </button>
             <button
               className="icon"
@@ -499,7 +536,7 @@ export function Viewer({ album, start = -1, onEdit, preview = false }: Props) {
       )}
       {details && (
         <PageDetails
-          pages={visible}
+          pages={ending ? [{ ...gardenInvitation, items: [] }] : visible}
           onClose={() => setDetails(false)}
           onPick={(id) => {
             setDetails(false)
