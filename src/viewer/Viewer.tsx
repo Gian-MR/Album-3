@@ -48,6 +48,7 @@ function has3D() {
 type Props = { album: Album; start?: number; onEdit?: (index: number) => void; preview?: boolean }
 export function Viewer({ album, start = -1, onEdit, preview = false }: Props) {
   const single = useMatch('(max-width: 720px), (max-aspect-ratio: 1/1)')
+  const mobile = useMatch('(max-width: 720px), (max-height: 500px) and (pointer: coarse)')
   const reduce = useMatch('(prefers-reduced-motion: reduce)')
   const [gpu, setGpu] = useState(has3D)
   const [ready, setReady] = useState(false)
@@ -275,11 +276,26 @@ export function Viewer({ album, start = -1, onEdit, preview = false }: Props) {
         .map((p) => p.title)
         .filter(Boolean)
         .join(' · ')
+  const memoriesButton = (
+    <button
+      className="porcelain memories"
+      disabled={!!move}
+      onClick={() => {
+        setIntro(false)
+        setGallery(true)
+      }}
+      aria-label="Memories"
+    >
+      <Grid2X2 />
+      <span>Memories</span>
+    </button>
+  )
   const idleClass = quiet && !inGarden && !closed && !overlay && !move
   return (
     <main
       className={
         'viewer ' +
+        (mobile ? 'mobile ' : '') +
         (inGarden ? 'garden ' : '') +
         (closed ? 'is-closed ' : '') +
         (idleClass ? 'quiet ' : '') +
@@ -336,20 +352,7 @@ export function Viewer({ album, start = -1, onEdit, preview = false }: Props) {
           )}
         </button>
         <div className="viewer-tools">
-          {(!closed || onEdit) && (
-            <button
-              className="porcelain"
-              disabled={!!move}
-              onClick={() => {
-                setIntro(false)
-                setGallery(true)
-              }}
-              aria-label="Memories"
-            >
-              <Grid2X2 />
-              <span>Memories</span>
-            </button>
-          )}
+          {(closed ? onEdit : !mobile) && memoriesButton}
           {onEdit && (
             <button
               className="porcelain"
@@ -419,38 +422,42 @@ export function Viewer({ album, start = -1, onEdit, preview = false }: Props) {
               {last ? <GalleryHorizontalEnd /> : <ChevronRight />}
             </button>
           </div>
-          <div className="camera porcelain">
-            <button
-              className="icon"
-              aria-label="Zoom out"
-              title="Zoom out"
-              disabled={view.zoom <= 0.75}
-              onClick={() => zoom(-0.25)}
-            >
-              <Minus />
-            </button>
-            <button
-              className="icon"
-              aria-label="Zoom in"
-              title="Zoom in and drag to pan"
-              disabled={view.zoom >= 3}
-              onClick={() => zoom(0.25)}
-            >
-              <Plus />
-            </button>
-            <button
-              className="icon"
-              aria-label="Rotate"
-              title="Rotate by dragging"
-              aria-pressed={tool === 'rotate'}
-              onClick={() => setTool(tool === 'pan' ? 'rotate' : 'pan')}
-            >
-              <Move3D />
-            </button>
-            <button className="icon" aria-label="Reset view" title="Reset view" onClick={reset}>
-              <RotateCcw />
-            </button>
-          </div>
+          {mobile ? (
+            memoriesButton
+          ) : (
+            <div className="camera porcelain">
+              <button
+                className="icon"
+                aria-label="Zoom out"
+                title="Zoom out"
+                disabled={view.zoom <= 0.75}
+                onClick={() => zoom(-0.25)}
+              >
+                <Minus />
+              </button>
+              <button
+                className="icon"
+                aria-label="Zoom in"
+                title="Zoom in and drag to pan"
+                disabled={view.zoom >= 3}
+                onClick={() => zoom(0.25)}
+              >
+                <Plus />
+              </button>
+              <button
+                className="icon"
+                aria-label="Rotate"
+                title="Rotate by dragging"
+                aria-pressed={tool === 'rotate'}
+                onClick={() => setTool(tool === 'pan' ? 'rotate' : 'pan')}
+              >
+                <Move3D />
+              </button>
+              <button className="icon" aria-label="Reset view" title="Reset view" onClick={reset}>
+                <RotateCcw />
+              </button>
+            </div>
+          )}
         </footer>
       )}
       {intro && (

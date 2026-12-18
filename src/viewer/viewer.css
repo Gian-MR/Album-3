@@ -580,33 +580,12 @@
   .viewer-tools {
     gap: 7px;
   }
-  .viewer-tools .porcelain,
-  .page-info {
+  .viewer-tools .porcelain {
     padding: 0;
     min-width: 44px;
   }
-  .viewer-tools .porcelain span,
-  .page-info span {
+  .viewer-tools .porcelain span {
     display: none;
-  }
-  .reader-bottom {
-    display: flex;
-    justify-content: center;
-    flex-wrap: wrap;
-    gap: 8px;
-  }
-  .pagination {
-    min-width: 59px;
-    font-size: 14px;
-  }
-  .turn-nav .icon,
-  .camera .icon {
-    width: 35px;
-    height: 37px;
-  }
-  .camera,
-  .turn-nav {
-    gap: 0;
   }
   .unwrap .primary {
     min-height: 46px;
@@ -655,10 +634,32 @@
     gap: 3px;
   }
 }
-@media (max-width: 395px) {
-  .page-info {
-    display: none;
-  }
+.mobile .reader-bottom {
+  display: flex;
+  justify-content: center;
+  gap: clamp(6px, 3vw, 14px);
+}
+.mobile .reader-bottom > button {
+  width: 48px;
+  padding: 0;
+  flex-shrink: 0;
+}
+.mobile .reader-bottom > button span {
+  display: none;
+}
+.mobile .turn-nav {
+  padding: 0 4px;
+  gap: 0;
+}
+.mobile .turn-nav .icon {
+  width: 44px;
+  height: 44px;
+}
+.mobile .pagination {
+  min-width: 58px;
+  min-height: 44px;
+  font-size: 14px;
+  white-space: nowrap;
 }
 @media (max-height: 550px) {
   .viewer {
@@ -674,18 +675,11 @@
   }
 }
 
-@media (max-width: 346px) {
-  .reader-bottom {
+@media (max-width: 360px) {
+  .mobile .reader-bottom {
     left: 6px;
     right: 6px;
-    gap: 5px;
-  }
-  .camera .icon,
-  .turn-nav .icon {
-    width: 33px;
-  }
-  .pagination {
-    min-width: 54px;
+    gap: 6px;
   }
 }
 
