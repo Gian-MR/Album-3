@@ -238,8 +238,8 @@ function Scene(props: SceneProps & { onResolution: (dpr: number) => void }) {
           <WindowLight />
           {!props.intro && <Animals active={props.animalMode} settings={album.animals} still={reduce} />}
           <Bedding book={root} spread={expansion} lift={lift} reduce={reduce} />
-          <Flowers key={'left' + floral} reduce={reduce} open={floral >= 0} flower={flower} side={-1} />
-          <Flowers key={'right' + floral} reduce={reduce} open={floral >= 0} flower={flowerR} side={1} />
+          <Flowers reduce={reduce} open={floral >= 0} flower={flower} side={-1} />
+          <Flowers reduce={reduce} open={floral >= 0} flower={flowerR} side={1} />
           <group ref={root}>
             <group ref={body}>
               <group ref={spine}>
