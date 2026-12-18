@@ -71,12 +71,13 @@ function WindowLight() {
 }
 
 function Scene(props: SceneProps & { onResolution: (dpr: number) => void }) {
-  const { album, single, view, reduce, onFinish, onReady, highlight, onHit } = props
+  const { album, single, reduce, onFinish, onReady, highlight, onHit } = props
   // The DOM and the Three scene commit independently. Mount the destination
   // leaves and their pointer handlers before the viewer accepts the first tap.
   const [landed, setLanded] = useState<SceneProps['move']>(null)
   const settled = landed && landed === props.move
-  const move = settled ? null : props.move
+  const preview = props.move ? null : props.previewTurn
+  const move = settled ? null : (props.move ?? preview)
   const index = settled ? landed.to : props.index
   const albumGroup = useRef<T.Group>(null!)
   const gardenProgress = useRef(0)
@@ -128,7 +129,7 @@ function Scene(props: SceneProps & { onResolution: (dpr: number) => void }) {
   const pageR = tying ? album.cover : turning ? baseRight : rightPage(stationary)
   const pageL = turning ? baseLeft : leftPage(stationary)
   const showRibbon = closed && (!closing || tying)
-  const floral = move?.to ?? index
+  const floral = props.move?.to ?? index
   const flower = floral < 0 ? album.cover.flower : (album.pages[floral]?.flower ?? album.cover.flower)
   const flowerR = single || floral < 0 ? flower : (album.pages[floral + 1]?.flower ?? flower)
   useFrame(({ size, viewport, clock, pointer }, dt) => {
@@ -149,7 +150,14 @@ function Scene(props: SceneProps & { onResolution: (dpr: number) => void }) {
     const seconds = reduce ? 10 : time.current
     const duration = releaseSeconds * (1 - pulled.current)
     const unwrap = closed && forward ? duration : 0
-    const flip = turning ? smooth(seconds, unwrap, unwrap + (closed ? coverSeconds : 0.81)) : 0
+    let flip = turning ? smooth(seconds, unwrap, unwrap + (closed ? coverSeconds : 0.81)) : 0
+    if (turning && preview) flip = preview.progress.current
+    else if (turning && move.swipe && !closed) {
+      // Finish the same curl from the point where the finger released it.
+      const { progress, speed } = move.swipe
+      const duration = (0.54 - Math.min(speed, 1.5) * 0.14) * (1 - progress)
+      flip = 1 - (1 - progress) * (1 - Math.min(1, seconds / duration)) ** 2
+    }
     turn.current = forward ? flip : 1 - flip
     const opening = closed ? (move ? turn.current : 0) : 1
     const spread = single ? 0 : opening
@@ -168,6 +176,7 @@ function Scene(props: SceneProps & { onResolution: (dpr: number) => void }) {
       setLanded(move)
     }
     // Zoom out far enough for a spread, then bring the paper back into reading distance.
+    const view = props.pinch?.current ?? props.view
     const w = size.width,
       h = size.height
     const vertical = Math.min(h * 0.82, Math.max(h * 0.57, h - (h < 515 ? 130 : w < 655 ? 183 : 197)))
@@ -185,7 +194,8 @@ function Scene(props: SceneProps & { onResolution: (dpr: number) => void }) {
     const targetX = (view.panX * viewport.width) / w - (single ? 0.057 : 0) * (1 - opening)
     const targetY =
       (-view.panY * viewport.height) / h + hover * 0.028 + 0.16 * (1 - opening) - 0.42 * (1 - reveal)
-    const damp = (a: number, b: number) => (reduce || !prev.current ? b : T.MathUtils.damp(a, b, 15, dt))
+    const damp = (a: number, b: number) =>
+      props.pinch || reduce || !prev.current ? b : T.MathUtils.damp(a, b, 15, dt)
     camera.scale.setScalar(damp(camera.scale.x, scale))
     camera.position.set(damp(camera.position.x, targetX), damp(camera.position.y, targetY), 0)
     camera.rotation.set(
@@ -282,7 +292,10 @@ export default function Book(props: SceneProps) {
       shadows="percentage"
       gl={{ alpha: true, antialias: true, toneMapping: T.NoToneMapping }}
       frameloop={
-        hidden || props.paused || (props.garden && props.gardenSettled) || (props.reduce && !props.move)
+        hidden ||
+        props.paused ||
+        (props.garden && props.gardenSettled) ||
+        (props.reduce && !props.move && !props.pinch)
           ? 'demand'
           : 'always'
       }

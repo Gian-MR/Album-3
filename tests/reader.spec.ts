@@ -86,6 +86,54 @@ test.describe('portrait touchscreen', () => {
       await expect(place).toHaveValue('')
     })
   }
+  test('phone controls and touch gestures keep page turns separate from pinches', async ({ page }) => {
+    await page.goto('/')
+    await button(page, 'Open album').tap()
+    const stage = page.locator('.stage')
+    await expect(stage).toHaveAttribute('data-page', '1')
+    await expect(page.locator('.camera')).toHaveCount(0)
+    const pills = page.locator('.reader-bottom > *')
+    await expect(pills).toHaveCount(3)
+    await expect(pills.first()).toHaveAccessibleName('Page details')
+    await expect(pills.last()).toHaveAccessibleName('Memories')
+    const tops = await pills.evaluateAll((els) => els.map((el) => el.getBoundingClientRect().top))
+    expect(Math.max(...tops) - Math.min(...tops)).toBeLessThan(1)
+
+    const finger = (type: string, pointerId: number, clientX: number, clientY = 420) =>
+      stage.dispatchEvent('pointer' + type, {
+        pointerType: 'touch',
+        pointerId,
+        clientX,
+        clientY,
+        button: 0,
+      })
+    await finger('down', 1, 145)
+    await finger('down', 2, 245)
+    await finger('move', 1, 95)
+    await finger('move', 2, 295)
+    await finger('up', 2, 295)
+    await finger('move', 1, 230)
+    await finger('up', 1, 230)
+    await expect(stage).toHaveClass(/magnified/)
+    await expect(stage).toHaveAttribute('data-page', '1')
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+
+    await page.emulateMedia({ reducedMotion: 'no-preference' })
+    await finger('down', 1, 300)
+    await finger('move', 1, 180)
+    await expect(stage).toHaveAttribute('data-page', '1')
+    await finger('up', 1, 170)
+    await expect(stage).toHaveAttribute('data-page', '2')
+    await finger('down', 1, 100)
+    await finger('move', 1, 160, 600)
+    await finger('up', 1, 160, 600)
+    await expect(page.locator('.viewer')).not.toHaveClass(/moving/)
+    await finger('down', 1, 100)
+    await finger('move', 1, 170)
+    await finger('up', 1, 170)
+    await expect(stage).toHaveAttribute('data-page', '1')
+  })
+
   test('page-by-page navigation, filters, edit and undo on a phone', async ({ page }) => {
     const errors: string[] = []
     page.on('pageerror', (e) => errors.push(e.message))

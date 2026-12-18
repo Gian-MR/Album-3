@@ -1,5 +1,5 @@
 import { lazy, Suspense, Component, useEffect, useRef, type ReactNode } from 'react'
-import type { SceneProps } from '../scene/common'
+import type { SceneProps, View } from '../scene/common'
 import { paint } from '../album/draw'
 import { resources } from '../album/paper'
 import { W, H, hitTest } from '../album/model'
@@ -18,6 +18,10 @@ export class BookBoundary extends Component<
     return this.state.failed ? this.props.fallback : this.props.children
   }
 }
+function transform(view: View, closed: boolean) {
+  return `translate(${view.panX}px, ${view.panY}px) scale(${view.zoom}) rotateX(${view.tiltX}rad) rotateY(${view.tiltY}rad) rotate(${closed ? -5 : 0}deg)`
+}
+
 export function FlatBook({
   garden,
   onGardenSettled,
@@ -25,6 +29,7 @@ export function FlatBook({
   index,
   single,
   view,
+  pinch,
   onReady,
   onFinish,
   onHit,
@@ -34,6 +39,17 @@ export function FlatBook({
 }: SceneProps) {
   const ref = useRef<HTMLDivElement>(null)
   const closed = index === -1
+  const book = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!pinch) return
+    let frame: number
+    const update = () => {
+      if (book.current) book.current.style.transform = transform(pinch.current, closed)
+      frame = requestAnimationFrame(update)
+    }
+    update()
+    return () => cancelAnimationFrame(frame)
+  }, [pinch, closed])
   useEffect(() => {
     let ignore = false
     if (garden) return
@@ -90,22 +106,8 @@ export function FlatBook({
   return (
     <div
       className={'flat-book ' + (closed ? 'closed ' : '') + (move ? 'flipping' : '')}
-      style={{
-        transform:
-          'translate(' +
-          view.panX +
-          'px,' +
-          view.panY +
-          'px) scale(' +
-          view.zoom +
-          ') rotateX(' +
-          view.tiltX +
-          'rad) rotateY(' +
-          view.tiltY +
-          'rad) rotate(' +
-          (closed ? -5 : 0) +
-          'deg)',
-      }}
+      ref={book}
+      style={{ transform: transform(view, closed) }}
     >
       <div ref={ref} />
       {closed && <div className="flat-band" style={{ backgroundColor: album.ribbon }} />}

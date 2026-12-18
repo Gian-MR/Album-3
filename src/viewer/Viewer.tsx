@@ -176,33 +176,38 @@ export function Viewer({ album, start = -1, onEdit, preview = false }: Props) {
     setView(rest)
     setTool('pan')
   }
-  function go(n: number, id = '') {
+  function go(n: number, id = '', swipe?: Motion['swipe']) {
     if (inGarden || move || n < -1 || n >= album.pages.length) return
     setIntro(false)
     reset()
     showUI()
     setHighlight(id)
     const to = aligned(n)
-    if (to !== index) setMove({ from: index, to })
+    if (to !== index) setMove({ from: index, to, swipe })
     else setPage(n)
   }
-  function step(n: number) {
+  function step(n: number, swipe?: Motion['swipe']) {
     if (closed) {
       if (n > 0) go(0)
       return
     }
-    go(Math.max(-1, index + n * (single ? 1 : 2)))
+    go(Math.max(-1, index + n * (single ? 1 : 2)), '', swipe)
   }
   function zoom(delta: number) {
     const z = clamp(view.zoom + delta, 0.75, 3)
     setView({ ...view, zoom: z, panX: z > 1 ? view.panX : 0, panY: z > 1 ? view.panY : 0 })
   }
-  const { handlers, pull, pullSide, onHit } = useGestures({
+  const { handlers, pull, pullSide, onHit, previewTurn, pinch } = useGestures({
     view,
     setView,
+    mobile,
+    index,
+    last,
+    single,
+    reduce,
     closed,
     turning: !!move || intro || inGarden,
-    tool,
+    tool: mobile ? 'pan' : tool,
     open: () => go(0),
     step,
     onSelect: setMedia,
@@ -264,6 +269,8 @@ export function Viewer({ album, start = -1, onEdit, preview = false }: Props) {
     move,
     onFinish: finish,
     view,
+    previewTurn,
+    pinch,
     pull,
     pullSide,
     highlight,
@@ -309,7 +316,7 @@ export function Viewer({ album, start = -1, onEdit, preview = false }: Props) {
     >
       <div
         ref={stage}
-        className={'stage ' + tool + (view.zoom > 1 ? ' magnified' : '')}
+        className={'stage ' + (mobile ? 'pan' : tool) + (view.zoom > 1 ? ' magnified' : '')}
         {...handlers}
         aria-busy={garden !== gardenSettled}
         aria-label={inGarden ? 'Secret garden' : 'Album'}
