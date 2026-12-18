@@ -134,7 +134,11 @@
 .quiet .controls:not(:has(:focus-visible)) > * {
   pointer-events: none;
 }
-.moving .controls,
+.moving .viewer-top button:disabled,
+.moving .reader-bottom button:disabled {
+  opacity: 1;
+}
+.moving .unwrap,
 .intro .controls {
   opacity: 0;
 }
