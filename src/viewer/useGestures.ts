@@ -151,7 +151,11 @@ export function useGestures({
         if (drag.current?.to !== to) preview({ from: index, to, progress: { current: 0 } })
         // On a single page the previous leaf starts offscreen, behind the binding.
         const travel = Math.min(1, Math.abs(dx) / innerWidth)
-        drag.current!.progress.current = single && direction < 0 ? 0.9 * Math.sqrt(travel) : 0.8 * travel
+        drag.current!.progress.current = single
+          ? direction < 0
+            ? 0.9 * Math.sqrt(travel)
+            : 0.4 * travel
+          : 0.8 * travel
       } else if (v.zoom > 1.01) {
         const mx = innerWidth * v.zoom * 0.39,
           my = innerHeight * v.zoom * 0.39

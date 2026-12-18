@@ -158,8 +158,11 @@ function Scene(props: SceneProps & { onResolution: (dpr: number) => void }) {
     else if (turning && move.swipe && !closed) {
       // Finish the same curl from the point where the finger released it.
       const { progress, speed } = move.swipe
-      const duration = (0.54 - Math.min(speed, 1.5) * 0.14) * (1 - progress)
-      flip = 1 - (1 - progress) * (1 - Math.min(1, seconds / duration)) ** 2
+      // A single sheet travels twice as far around the wire as a spread.
+      const fullTurn = (wrap ? 1.28 : 1.04) - Math.min(speed, 1.5) * 0.14
+      const remaining = Math.max(0.45, fullTurn * Math.sqrt(1 - progress))
+      const t = Math.min(1, seconds / remaining)
+      flip = progress + (1 - progress) * (t + t * t * (1 - t))
     }
     turn.current = forward ? flip : 1 - flip
     const opening = closed ? (move ? turn.current : 0) : 1

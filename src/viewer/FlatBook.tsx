@@ -61,7 +61,7 @@ export function FlatBook({
     const fade =
       move && !reduce
         ? new Promise<void>((resolve) => {
-            timer = window.setTimeout(resolve, 320)
+            timer = window.setTimeout(resolve, move.swipe ? 540 : 320)
           })
         : undefined
     const painted = Promise.all(
@@ -107,7 +107,10 @@ export function FlatBook({
     <div
       className={'flat-book ' + (closed ? 'closed ' : '') + (move ? 'flipping' : '')}
       ref={book}
-      style={{ transform: transform(view, closed) }}
+      style={{
+        transform: transform(view, closed),
+        transitionDuration: move?.swipe ? '0.5s' : undefined,
+      }}
     >
       <div ref={ref} />
       {closed && <div className="flat-band" style={{ backgroundColor: album.ribbon }} />}
