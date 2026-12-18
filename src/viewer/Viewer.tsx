@@ -22,7 +22,6 @@ import { Gallery, MediaView, PageDetails } from './Gallery'
 import { FlatBook, BookBoundary } from './FlatBook'
 import { useGestures } from './useGestures'
 import { ambience, nextTrack, type Track } from '../garden/sound'
-import sunflower from '../assets/sunflower.webp'
 import { gardenInvitation, gardenNote } from '../album/invitation'
 import './viewer.css'
 
@@ -327,7 +326,7 @@ export function Viewer({ album, start = -1, onEdit, preview = false }: Props) {
         className={'stage ' + (mobile ? 'pan' : tool) + (view.zoom > 1 ? ' magnified' : '')}
         {...handlers}
         aria-busy={garden !== gardenSettled}
-        aria-label={inGarden ? 'Our Garden' : 'Album'}
+        aria-label={inGarden ? 'The Garden' : 'Album'}
         data-renderer={gpu ? '3d' : 'flat'}
         data-page={index + 1}
       >
@@ -347,7 +346,7 @@ export function Viewer({ album, start = -1, onEdit, preview = false }: Props) {
           title={
             garden
               ? musicLabel + ' Triple-tap or Esc to return'
-              : 'Return to cover · Double-tap to toggle animals · Triple-tap for Our Garden'
+              : 'Return to cover · Double-tap to toggle animals · Triple-tap for The Garden'
           }
           style={{ touchAction: 'manipulation' }}
           aria-pressed={garden ? track !== 'Off' : animalMode}
@@ -378,16 +377,6 @@ export function Viewer({ album, start = -1, onEdit, preview = false }: Props) {
           </button>
         )}
         <div className="viewer-tools">
-          <button
-            className="pressed-sunflower"
-            disabled={!!move || !ready}
-            onClick={toggleGarden}
-            aria-label="Our Garden"
-            title="Our Garden"
-          >
-            <img src={sunflower} alt="" draggable={false} />
-            <span>Our Garden</span>
-          </button>
           {(closed ? onEdit : !mobile) && memoriesButton}
           {onEdit && (
             <button
@@ -404,7 +393,7 @@ export function Viewer({ album, start = -1, onEdit, preview = false }: Props) {
       </header>
       <div className="sr" aria-live="polite">
         {garden
-          ? 'Our Garden. ' + musicLabel + ' Triple-tap to return to the album.'
+          ? 'The Garden. ' + musicLabel + ' Triple-tap to return to the album.'
           : ending
             ? gardenInvitation.notes
             : (closed ? 'Album cover' : 'Page ' + (index + 1)) + ' ' + title}
@@ -446,10 +435,10 @@ export function Viewer({ album, start = -1, onEdit, preview = false }: Props) {
               className="pagination"
               onClick={() => (ending ? toggleGarden() : setDetails(true))}
               disabled={!!move}
-              aria-label={ending ? 'Visit Our Garden' : 'Read page notes'}
+              aria-label={ending ? 'Visit The Garden' : 'Read page notes'}
             >
               {ending ? (
-                'Garden'
+                'The Garden'
               ) : (
                 <>
                   {index + 1}

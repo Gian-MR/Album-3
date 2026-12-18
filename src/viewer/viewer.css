@@ -693,10 +693,7 @@
 }
 .garden .brand {
   animation: sunlit 0.85s ease-out;
-  background: #fff9eee6;
-  border-radius: 32px;
-  padding: 6px 14px;
-  text-shadow: none;
+  opacity: 0.78;
 }
 .garden-track {
   font:
@@ -733,49 +730,9 @@
     cursive;
 }
 
-.viewer-tools {
-  align-items: center;
-}
-.pressed-sunflower {
-  position: relative;
-  display: flex;
-  align-items: center;
-  height: 44px;
-  min-width: 44px;
-  gap: 4px;
-  font:
-    400 24px/1 Caveat,
-    cursive;
-  color: #48271f;
-}
-.pressed-sunflower img {
-  width: 50px;
-  transform: rotate(-18deg);
-  filter: drop-shadow(1px 2px 2px #57270042);
-  transition: transform 220ms ease;
-}
-.pressed-sunflower::after {
-  content: '';
-  position: absolute;
-  width: 26px;
-  height: 8px;
-  left: 17px;
-  bottom: 0;
-  background: #d4b583b8;
-  transform: rotate(-14deg);
-}
-@media (hover: hover) and (prefers-reduced-motion: no-preference) {
-  .pressed-sunflower:hover img {
-    transform: translateY(-3px) rotate(-9deg);
-  }
-}
 @media (max-width: 720px) {
-  .pressed-sunflower span,
   .return-album span {
     display: none;
-  }
-  .pressed-sunflower img {
-    width: 44px;
   }
   .viewer-top {
     gap: 6px;
