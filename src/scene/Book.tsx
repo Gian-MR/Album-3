@@ -94,6 +94,7 @@ function Scene(props: SceneProps & { onResolution: (dpr: number) => void }) {
     late = move ? Math.max(move.from, move.to) : index
   const forward = move ? move.to > move.from : true
   const closed = early === -1
+  const wrap = single && !closed
   const rightPage = (i: number) =>
     i === -1 ? album.cover : (album.pages[i + (single ? 0 : 1)] ?? blank)
   const leftPage = (i: number) => (i === -1 || single ? undefined : album.pages[i])
@@ -150,7 +151,9 @@ function Scene(props: SceneProps & { onResolution: (dpr: number) => void }) {
     const seconds = reduce ? 10 : time.current
     const duration = releaseSeconds * (1 - pulled.current)
     const unwrap = closed && forward ? duration : 0
-    let flip = turning ? smooth(seconds, unwrap, unwrap + (closed ? coverSeconds : 0.81)) : 0
+    let flip = turning
+      ? smooth(seconds, unwrap, unwrap + (closed ? coverSeconds : wrap ? 1.04 : 0.81))
+      : 0
     if (turning && preview) flip = preview.progress.current
     else if (turning && move.swipe && !closed) {
       // Finish the same curl from the point where the finger released it.
@@ -253,6 +256,7 @@ function Scene(props: SceneProps & { onResolution: (dpr: number) => void }) {
                 {turning && !tying && (
                   <TurningLeaf
                     progress={turn}
+                    wrap={wrap}
                     cover={closed}
                     front={{ page: front, map: maps.get(front) }}
                     back={{ page: back, map: back ? maps.get(back) : undefined }}

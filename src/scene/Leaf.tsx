@@ -65,11 +65,13 @@ const divisions = 54,
 // lets the outer edge curl behind the spine without stretching the photographs.
 export function TurningLeaf({
   progress,
+  wrap,
   front,
   back,
   cover,
 }: {
   progress: RefObject<number>
+  wrap: boolean
   front: Side
   back: Side
   cover: boolean
@@ -96,14 +98,20 @@ export function TurningLeaf({
     const pos = geo.getAttribute('position'),
       color = geo.getAttribute('color')
     const phase = Math.sin(p * Math.PI)
+    // In single-page mode the bound edge travels around the wire to the
+    // underside of the stack. The free edge trails it through a full turn.
+    const orbit = wrap ? T.MathUtils.smoothstep(p, 0.22, 0.78) * Math.PI : 0
+    const angle = Math.PI * p * (wrap ? 2 : 1)
     for (let row = 0; row <= rows; row++) {
       const y = (0.5 - row / rows) * H
-      let x = 0.028 * Math.cos(p * Math.PI),
-        z = 0.023
+      let x = wrap ? 0.028 - 0.16 * Math.sin(orbit) : 0.028 * Math.cos(angle),
+        z = 0.023 - 0.165 * (1 - Math.cos(orbit))
       for (let i = 0; i <= divisions; i++) {
         const u = i / divisions
         const bend = cover ? 0.075 : 1.16
-        const a = Math.PI * p + phase * bend * (0.45 - u + 0.068 * y)
+        const a = wrap
+          ? angle + phase * (4.2 * (0.5 - u) + 0.09 * y)
+          : angle + phase * bend * (0.45 - u + 0.068 * y)
         if (i) {
           x += (Math.cos(a) * W) / divisions
           z += (Math.sin(a) * W) / divisions
@@ -112,7 +120,9 @@ export function TurningLeaf({
         pos.setXYZ(k, x, y, z)
         const shade =
           (0.93 - 0.23 * phase + 0.12 * Math.sin(u * 5) * phase) * (1 - 0.26 * Math.exp(-u * 21))
-        color.setXYZ(k, shade, shade, shade)
+        // The underside loses window light as it rolls behind the binding.
+        const light = wrap ? shade * (1 - 0.28 * phase * Math.max(0, -Math.sin(a))) : shade
+        color.setXYZ(k, light, light, light)
       }
     }
     pos.needsUpdate = true
@@ -134,7 +144,11 @@ export function TurningLeaf({
           vertexColors
           side={T.BackSide}
           map={back.map || null}
-          color={back.map ? '#ffffff' : back.page?.color || '#cca77d'}
+          color={
+            back.map
+              ? '#ffffff'
+              : back.page?.color || (wrap ? front.page?.color : undefined) || '#cca77d'
+          }
         />
       </mesh>
     </group>
